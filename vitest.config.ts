@@ -1,0 +1,25 @@
+import { defineConfig } from "vitest/config";
+
+// Unit tests cover every module that is pure logic (no browser, no network,
+// no file system). Browser-driving modules are covered end to end by running
+// capture, audit and compare against a real site; see docs/testing.md.
+export default defineConfig({
+  test: {
+    include: ["tools/test/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      include: [
+        "tools/shared/{sniff,css,naming,markdown,geometry,local-url}.ts",
+        "tools/audit/contrast.ts",
+        "tools/audit/types.ts",
+        "tools/audit/audit-report.ts",
+        "tools/audit/checks/*.ts",
+        "tools/capture/{crawl-urls,scene-timeline}.ts",
+        "tools/compare/{scoring,copy-check,compare-report}.ts",
+        "tools/export/{html-assets,seo-render}.ts",
+        "tools/plan/owned-files.ts",
+      ],
+      thresholds: { lines: 95, statements: 95, functions: 95, branches: 95 },
+    },
+  },
+});

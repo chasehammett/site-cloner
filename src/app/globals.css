@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/*
+ * Intentionally empty theme. Put the captured site's tokens here:
+ *   1. paste research/<site>/fonts.css (local @font-face rules)
+ *   2. add the measured colors, type scale and container width from brief.md
+ *      as CSS variables or an @theme block
+ * Do not keep starter tokens the source does not use.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}

@@ -1,0 +1,50 @@
+# Checks the tools on every push, and checks the rebuild against its source
+# site whenever a capture is committed under research/.
+name: Site check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: Lint, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  verify:
+    name: Compare and audit the rebuild
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Playwright's image ships the matching Chromium and its system libraries.
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Build the static site
+        run: npm run build
+      - name: Serve the build and verify every captured page
+        run: |
+          npm run preview &
+          for i in $(seq 1 30); do node -e "fetch('http://localhost:4000').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break; sleep 1; done
+          npm run verify -- --local http://localhost:4000
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-check-reports
+          path: |
+            research/*/compare-summary.md
+            research/*/audit-rebuild.md
+            research/*/pages/*/compare/
+            research/*/pages/*/audit-rebuild.md
+          if-no-files-found: ignore

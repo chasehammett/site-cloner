@@ -1,0 +1,24 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local environment
+.env*
+.DS_Store
+.vercel
+.claude/settings.local.json
+
+# Capture output.
+# Commit research/<site>/ (briefs, site.json, audits) and public/sites/<site>/
+# (the assets the rebuild serves) in a clone project. Screenshots and compare
+# runs are regenerated on demand, so they stay out of git.
+research/*/pages/*/screens/
+research/*/pages/*/compare/
+research/*/pages/*/audit-rebuild.md
+research/*/compare-summary.md
+research/*/audit-rebuild.md

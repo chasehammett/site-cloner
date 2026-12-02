@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+// Entry point for every npm script. Run `npm run help` for usage.
+
+import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { auditSite } from "./audit/audit-site.ts";
+import { diffAudits, renderAuditDiff } from "./audit/audit-report.ts";
+import { mergeIssues } from "./audit/checks/index.ts";
+import type { Issue } from "./audit/types.ts";
+import { captureSite } from "./capture/capture-site.ts";
+import { compareSite, localUrlFor, pagesToCompare } from "./compare/compare-site.ts";
+import { exportHtml } from "./export/export-html.ts";
+import { writeSeoFiles } from "./export/seo-files.ts";
+import { planSite, type Target } from "./plan/section-briefs.ts";
+import { pickViewports } from "./shared/browser.ts";
+import { pageSlug, siteSlug } from "./shared/naming.ts";
+import { pagePaths, rel, ROOT, sitePaths } from "./shared/research-paths.ts";
+import { readSiteIndex } from "./shared/site-index.ts";
+
+const USAGE = `
+site-cloner commands (pass arguments after --, e.g. npm run capture -- https://site.com)
+
+  capture <url> [--crawl] [--max-pages 25] [--viewports mobile,desktop] [--no-audit]
+      Measure the source: screenshots, scroll frames, scenes, assets, fonts, specs, copy.
+      Also audits it for issues to fix in the rebuild (skip with --no-audit).
+
+  audit <url> [--crawl] [--max-pages 25]
+      Audit any site for SEO, accessibility, performance, reliability, security and content issues.
+
+  audit --rebuild <site> [--local http://localhost:4000]
+      Audit the production build (npm run build && npm run preview) and list which
+      source issues it fixed, kept, or introduced. Unbuilt routes are skipped.
+
+  plan <site> [--page home] [--target next|html]
+      Write one work order per section so builders can work in parallel.
+
+  compare <site|url> [--page home | --all] [--section s03] [--local http://localhost:3000]
+          [--threshold 0.1] [--viewports mobile,desktop]
+      Score the rebuild against the source. Exit code 0 only on PASS.
+
+  seo-files <site> --origin https://www.example.com [--target next|html]
+      Write robots.txt and sitemap.xml for the rebuild.
+
+  export-html
+      Build dist/html/ from the plain-HTML target, with only the assets it uses.
+
+  verify [--local http://localhost:4000] [--threshold 0.1]
+      For CI: compare every captured page of every site and audit the rebuild.
+      Run against the production build. Exit code 0 only if everything passes.
+`;
+
+function parse(argv: string[]): { positional: string[]; flags: Record<string, string | true> } {
+  const positional: string[] = [];
+  const flags: Record<string, string | true> = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) { positional.push(a); continue; }
+    const [k, v] = a.slice(2).split("=");
+    if (v !== undefined) flags[k] = v;
+    else if (argv[i + 1] && !argv[i + 1].startsWith("--")) flags[k] = argv[++i];
+    else flags[k] = true;
+  }
+  return { positional, flags };
+}
+
+const str = (v: string | true | undefined): string | undefined => (typeof v === "string" ? v : undefined);
+const toUrl = (v: string): string => new URL(/^https?:\/\//.test(v) ? v : `https://${v}`).href;
+const isUrl = (v: string): boolean => /^https?:\/\//.test(v) || /\.[a-z]{2,}(\/|$)/i.test(v);
+
+async function main(): Promise<number> {
+  const [command, ...rest] = process.argv.slice(2);
+  const { positional, flags } = parse(rest);
+  const maxPages = Number(str(flags["max-pages"]) ?? 25);
+
+  switch (command) {
+    case "capture": {
+      if (!positional[0]) throw new Error("Usage: npm run capture -- <url>");
+      const url = toUrl(positional[0]);
+      console.log(`Capturing ${url}${flags.crawl ? ` and up to ${maxPages} linked pages` : ""}`);
+      await captureSite(url, { crawl: Boolean(flags.crawl), maxPages, viewports: pickViewports(str(flags.viewports)), audit: !flags["no-audit"], site: str(flags.site) });
+      return 0;
+    }
+
+    case "audit": {
+      if (flags.rebuild) return auditRebuild(String(flags.rebuild), str(flags.local) ?? "http://localhost:4000");
+      if (!positional[0]) throw new Error("Usage: npm run audit -- <url>");
+      const url = toUrl(positional[0]);
+      let urls = [url];
+      if (flags.crawl) {
+        const { launch } = await import("./shared/browser.ts");
+        const { discoverPages } = await import("./capture/crawl.ts");
+        const browser = await launch();
+        urls = await discoverPages(browser, url, maxPages).finally(() => browser.close());
+      }
+      console.log(`Auditing ${urls.length} page(s)`);
+      const result = await auditSite(urls, { site: str(flags.site) });
+      const n = (s: string): number => result.all.filter((i) => i.severity === s).length;
+      console.log(`\n${n("high")} high, ${n("medium")} medium, ${n("low")} low. Report: ${rel(sitePaths(result.site).siteAudit)}`);
+      return 0;
+    }
+
+    case "plan": {
+      const site = positional[0];
+      if (!site) throw new Error("Usage: npm run plan -- <site>");
+      const target = (str(flags.target) ?? "next") as Target;
+      const written = await planSite(isUrl(site) ? siteSlug(toUrl(site)) : site, target, str(flags.page));
+      console.log(`Wrote work orders:\n${written.map((w) => `  ${w}`).join("\n")}`);
+      return 0;
+    }
+
+    case "compare": {
+      const arg = positional[0];
+      if (!arg) throw new Error("Usage: npm run compare -- <site|url>");
+      const site = isUrl(arg) ? siteSlug(toUrl(arg)) : arg;
+      const page = str(flags.page) ?? (isUrl(arg) ? pageSlug(toUrl(arg)) : undefined);
+      const pages = await pagesToCompare(site, { all: Boolean(flags.all), page });
+      const localBase = str(flags.local) ?? "http://localhost:3000";
+      const threshold = Number(str(flags.threshold) ?? 0.1);
+      console.log(`Comparing ${pages.length} page(s) of ${site} with ${localBase}${str(flags.section) ? `, section ${flags.section} only` : ""}`);
+      const r = await compareSite({ site, pages, localBase, viewports: pickViewports(str(flags.viewports)), threshold, worst: Number(str(flags.worst) ?? 3), section: str(flags.section) });
+      for (const row of r.rows) console.log(`${row.result?.pass ? "PASS" : "FAIL"} ${row.route} ${row.result ? row.result.reportPath : row.error}`);
+      return r.pass ? 0 : 1;
+    }
+
+    case "seo-files": {
+      const site = positional[0];
+      const origin = str(flags.origin);
+      if (!site || !origin) throw new Error("Usage: npm run seo-files -- <site> --origin https://www.example.com");
+      const files = await writeSeoFiles(site, origin, (str(flags.target) ?? "next") as "next" | "html");
+      console.log(`Wrote ${files.map((f) => rel(f)).join(", ")}`);
+      return 0;
+    }
+
+    case "export-html": {
+      const r = await exportHtml();
+      console.log(`Wrote ${rel(r.dir)}/: ${r.pages} page(s), ${r.assets} asset path(s). Deploy that folder to any static host.`);
+      return 0;
+    }
+
+    case "verify": {
+      const localBase = str(flags.local) ?? "http://localhost:4000";
+      const sites = await capturedSites();
+      if (!sites.length) {
+        console.log("No captured sites in research/. Nothing to verify.");
+        return 0;
+      }
+      let ok = true;
+      for (const site of sites) {
+        console.log(`\n== ${site}`);
+        const pages = await pagesToCompare(site, { all: true });
+        const r = await compareSite({ site, pages, localBase, viewports: pickViewports(str(flags.viewports)), threshold: Number(str(flags.threshold) ?? 0.1), worst: 3 });
+        const auditCode = await auditRebuild(site, localBase);
+        ok = ok && r.pass && auditCode === 0;
+      }
+      console.log(ok ? "\nverify: PASS" : "\nverify: FAIL (see compare-summary.md and audit-rebuild.md per site)");
+      return ok ? 0 : 1;
+    }
+
+    default:
+      console.log(USAGE);
+      return command && command !== "help" ? 2 : 0;
+  }
+}
+
+/** Sites with a capture index under research/. */
+async function capturedSites(): Promise<string[]> {
+  const entries = await readdir(join(ROOT, "research"), { withFileTypes: true }).catch(() => []);
+  const sites: string[] = [];
+  for (const e of entries) {
+    if (e.isDirectory() && (await stat(sitePaths(e.name).siteJson).catch(() => null))) sites.push(e.name);
+  }
+  return sites;
+}
+
+/**
+ * Audit every rebuilt page and compare with the source audit. Run it against
+ * the production build (npm run build && npm run preview): a dev server adds
+ * megabytes of tooling that would be reported as the site's own weight.
+ */
+async function auditRebuild(site: string, localBase: string): Promise<number> {
+  const index = await readSiteIndex(site);
+  const live: typeof index.pages = [];
+  for (const p of index.pages) {
+    const res = await fetch(localUrlFor(localBase, p.route)).catch(() => null);
+    if (res?.ok) live.push(p);
+    else console.log(`  skipping ${p.route}: ${res ? `HTTP ${res.status}` : "unreachable"} (not rebuilt yet)`);
+  }
+  if (!live.length) throw new Error(`No rebuilt pages answer at ${localBase}. Start the build first: npm run build && npm run preview`);
+  console.log(`Auditing ${live.length} rebuilt page(s) of ${site} at ${localBase}`);
+  const rebuild = await auditSite(live.map((p) => localUrlFor(localBase, p.route)), { site, label: "rebuild" });
+
+  // On localhost, transport and header checks describe the local server, not the site.
+  const local = /localhost|127\.0\.0\.1/.test(localBase);
+  const relevant = (issues: Issue[]): Issue[] => (local ? issues.filter((i) => i.fixWhere !== "hosting") : issues);
+  const siteAudit = JSON.parse(await readFile(sitePaths(site).siteAuditJson, "utf8").catch(() => "{}")) as { siteIssues?: Issue[] };
+  const sourceAll: Issue[] = [...(siteAudit.siteIssues ?? [])];
+  for (const [i, p] of live.entries()) {
+    const paths = pagePaths(site, p.page);
+    const source = JSON.parse(await readFile(paths.auditJson, "utf8").catch(() => '{"issues":[]}')) as { issues: Issue[] };
+    sourceAll.push(...source.issues);
+    await writeFile(paths.rebuildAudit, renderAuditDiff(`Rebuild audit: ${p.route}`, diffAudits(relevant(source.issues), relevant(rebuild.pages[i].issues))));
+  }
+  const overall = diffAudits(relevant(mergeIssues(sourceAll)), relevant(rebuild.all));
+  const path = sitePaths(site).siteAudit.replace(/audit\.md$/, "audit-rebuild.md");
+  const note = [local && "hosting checks skipped on localhost", live.length < index.pages.length && `${live.length} of ${index.pages.length} pages rebuilt`].filter(Boolean).join("; ");
+  await writeFile(path, renderAuditDiff(`Rebuild audit: ${site}${note ? ` (${note})` : ""}`, overall));
+  console.log(`\nFixed ${overall.fixed.length}, still present ${overall.remaining.length}, new ${overall.introduced.length}. Report: ${rel(path)}`);
+  return overall.introduced.length ? 1 : 0;
+}
+
+main().then((code) => process.exit(code), (e: Error) => {
+  console.error(e.message);
+  process.exit(2);
+});

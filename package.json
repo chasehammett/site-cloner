@@ -1,0 +1,49 @@
+{
+  "name": "site-cloner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rebuild a website you own (or have permission to copy) as a clean static Next.js site, driven by measured capture and scored visual comparison.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "dev:html": "node tools/export/serve.ts --dir html,public --port 3000",
+    "build": "next build",
+    "preview": "node tools/export/serve.ts --dir out --port 4000",
+    "capture": "node tools/cli.ts capture",
+    "audit": "node tools/cli.ts audit",
+    "plan": "node tools/cli.ts plan",
+    "compare": "node tools/cli.ts compare",
+    "seo-files": "node tools/cli.ts seo-files",
+    "export:html": "node tools/cli.ts export-html",
+    "help": "node tools/cli.ts help",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tools",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "check": "npm run lint && npm run typecheck && npm run coverage && npm run build",
+    "browsers": "playwright install chromium",
+    "verify": "node tools/cli.ts verify"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "playwright": "1.63.0",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

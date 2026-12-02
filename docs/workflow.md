@@ -1,0 +1,76 @@
+# Workflow
+
+How a site goes from "live somewhere" to "rebuilt, verified and better than the original". Every step is one npm script; the agent skill (`.agents/skills/clone-website/SKILL.md`) follows the same order.
+
+```
+ capture ──► audit ──► plan ──► build ──► compare ──► audit --rebuild ──► deliver
+ (measure)   (find     (split   (write     (score vs    (prove issues      (static
+             issues)   work)    code)      source)      were fixed)        export)
+                                  ▲            │
+                                  └── fix ◄────┘
+```
+
+## 0. Permission
+
+Only rebuild a site the client owns or has the owner's permission to copy: their own old site, a migration off a builder, a licensed template.
+
+## 1. Capture
+
+```bash
+npm run capture -- https://site.com            # one page
+npm run capture -- https://site.com --crawl    # sitemap + linked pages (default up to 25)
+```
+
+Writes `research/<site>/` and `public/sites/<site>/` (see [research-layout.md](research-layout.md)). Capture also runs the audit unless you pass `--no-audit`.
+
+## 2. Audit
+
+Runs automatically with capture; run it alone on any URL with `npm run audit -- https://site.com [--crawl]`. Read `research/<site>/audit.md`. It groups issues by where the fix belongs. Everything under "Fix in the rebuild" should be fixed in the copy rather than reproduced. See [audit-checks.md](audit-checks.md).
+
+On its own, `npm run audit` also makes a ready-made sales asset: a plain-language list of what is wrong with a prospect's current site.
+
+## 3. Plan
+
+```bash
+npm run plan -- <site> [--page home] [--target next|html]
+```
+
+Writes one work order per section, plus a README naming the file each builder owns. One builder can work through them in order, or several can work in parallel. See [parallel-builds.md](parallel-builds.md).
+
+## 4. Build
+
+- **Next.js target** (default): `src/app/` routes, `src/components/sections/<page>/` section components, `src/app/globals.css`. Run `npm run dev`.
+- **Plain-HTML target**: `html/` pages, `html/css/site.css`, `html/js/clone-kit.js`. Run `npm run dev:html`.
+
+Pinned scroll scenes and canvas animations use the clone kit ([clone-kit.md](clone-kit.md)) with the numbers from the brief.
+
+## 5. Compare
+
+```bash
+npm run compare -- <site> --page home          # one page
+npm run compare -- <site> --page home --section s03   # one section, fast
+npm run compare -- <site> --all                # every captured page, plus a summary
+```
+
+Each viewport gets a **layout score** (section by section, height errors included) and a **visitor score** (screenshots at the same scroll positions). Pass means at least 90% on both at every viewport, no health issues (console errors, failed requests, broken images, sideways scroll, files hotlinked from the source), and no missing copy. The report ranks the worst sections and links source | local | diff images.
+
+## 6. Audit the rebuild
+
+```bash
+npm run build && npm run preview               # production build on :4000
+npm run audit -- --rebuild <site>
+```
+
+Lists source issues the rebuild **fixed**, issues **still present**, and anything **new in the rebuild**. Audit the production build, not `npm run dev`: dev servers add megabytes of tooling. Routes that are not rebuilt yet are skipped.
+
+## 7. Deliver
+
+- Next.js: `npm run build` writes a static site to `out/`.
+- Plain HTML: `npm run export:html` writes `dist/html/` with only the assets the pages use.
+- `npm run seo-files -- <site> --origin https://www.site.com` adds robots.txt and sitemap.xml.
+
+Hand over the compare summary, the rebuild audit (fixed / remaining / new), and the "hosting" and "owner" items the client still needs to act on.
+
+## CI
+
+`npm run verify` runs compare and the rebuild audit for every captured site. The GitHub and GitLab pipelines run it on every push. See [ci.md](ci.md).

@@ -1,0 +1,14 @@
+/*
+ * Site styles for the plain-HTML target.
+ * 1. Paste research/<site>/pages/<page>/fonts.css here.
+ * 2. Add the measured tokens from brief.md as custom properties.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+img, svg, video, canvas { display: block; max-width: 100%; }
+
+/* clone-kit: only the active scene of a pinned stage is shown */
+[data-scene] { opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
+[data-scene].is-active { opacity: 1; visibility: visible; }

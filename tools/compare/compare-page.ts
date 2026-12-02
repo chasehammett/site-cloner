@@ -40,7 +40,10 @@ async function snapshot(browser: Browser, vp: Viewport, url: string, sourceHost:
   if (sourceHost) {
     page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text().slice(0, 300)); });
     page.on("pageerror", (e) => consoleErrors.push(e.message.slice(0, 300)));
-    page.on("requestfailed", (r) => failedRequests.push(`${r.url()} (${r.failure()?.errorText ?? "failed"})`));
+    page.on("requestfailed", (r) => {
+      // ERR_ABORTED is the page cancelling its own request (navigation, superseded fetch), not a failure.
+      if (r.failure()?.errorText !== "net::ERR_ABORTED") failedRequests.push(`${r.url()} (${r.failure()?.errorText ?? "failed"})`);
+    });
     page.on("response", (r) => { if (r.status() >= 400) failedRequests.push(`${r.url()} (HTTP ${r.status()})`); });
     page.on("request", (r) => {
       const host = new URL(r.url()).hostname.replace(/^www\./, "");
@@ -52,14 +55,15 @@ async function snapshot(browser: Browser, vp: Viewport, url: string, sourceHost:
     await ctx.close();
     throw new Error(sourceHost ? `${url} returns HTTP ${status}: not rebuilt yet` : `Source ${url} returns HTTP ${status}`);
   }
+  // Visitor views first; the full-page screenshot resizes the viewport, which some sites react to.
   const sections = await page.evaluate(inPageSections);
-  const shot = await fullScreenshot(page);
-  const frames = await scrollFrames(page, stops ?? frameStops(shot.scrollHeight, vp.height, 16));
-  // Copy a visitor can see anywhere on the page: union of the text visible at each scroll stop.
+  const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  const frames = await scrollFrames(page, stops ?? frameStops(scrollHeight, vp.height, 16));
   const text = [...new Set([await page.evaluate(() => document.body.innerText), ...frames.map((f) => f.text)].flatMap((t) => t.split("\n")))].join("\n");
   const linkTexts = await page.evaluate(() =>
     [...document.querySelectorAll("a[href]")].map((a) => ((a as HTMLElement).innerText || a.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim()).filter(Boolean));
   const health = await page.evaluate(inPageHealth);
+  const shot = await fullScreenshot(page);
   await ctx.close();
   const distorted = Math.abs(shot.imageHeight - Math.min(shot.scrollHeight, MAX_HEIGHT)) > 4;
   return { png: shot.png, height: shot.scrollHeight, distorted, frames, sections, text, linkTexts, health, consoleErrors, failedRequests, hotlinked: [...hotlinked] };

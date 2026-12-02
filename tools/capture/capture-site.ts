@@ -12,6 +12,7 @@ import { AssetCollector, fontCssFor } from "./assets.ts";
 import { renderBrief, renderContent, renderSpecs } from "./capture-report.ts";
 import { capturePage, referencedUrls, type PageCapture } from "./capture-page.ts";
 import { discoverPages } from "./crawl.ts";
+import { ScriptCollector } from "./scripts.ts";
 
 export interface CaptureOptions {
   crawl: boolean;
@@ -19,6 +20,8 @@ export interface CaptureOptions {
   viewports: Viewport[];
   audit: boolean;
   site?: string;
+  sequenceQuality: number;
+  retina: boolean;
 }
 
 export async function captureSite(startUrl: string, o: CaptureOptions): Promise<{ site: string; pages: PageCapture[] }> {
@@ -26,19 +29,21 @@ export async function captureSite(startUrl: string, o: CaptureOptions): Promise<
   const s = sitePaths(site);
   await mkdir(s.dir, { recursive: true });
   const assets = new AssetCollector(s.publicDir, s.publicUrl);
+  const scripts = new ScriptCollector();
   const browser = await launch();
   const pages: PageCapture[] = [];
 
   try {
     const urls = o.crawl ? await discoverPages(browser, startUrl, o.maxPages) : [startUrl];
     if (o.crawl) console.log(`Found ${urls.length} page(s):\n${urls.map((u) => `  ${u}`).join("\n")}`);
-    for (const url of urls) pages.push(await capturePage(browser, url, site, assets, o.viewports));
+    for (const url of urls) pages.push(await capturePage(browser, url, site, { assets, scripts }, o.viewports, { sequenceQuality: o.sequenceQuality, retina: o.retina }));
 
     // Assets: fetch what pages reference but did not load, then write once.
     const families = pages.flatMap((p) => Object.values(p.design).flatMap((d) => d.loadedFonts.map((f) => f.family)));
     await assets.fetchMissing(browser, pages.flatMap(referencedUrls), assets.facesFor(families));
     const written = await assets.writeAll();
     await assets.saveStylesheets(s.stylesheets);
+    const scriptEntries = await scripts.write(site);
     const breakpoints = assets.breakpoints();
     const keyframes = assets.keyframes();
 
@@ -49,7 +54,7 @@ export async function captureSite(startUrl: string, o: CaptureOptions): Promise<
       p.problems.push(...fonts.missing);
       await writeFile(paths.fonts, fonts.css);
       await writeFile(paths.captureJson, JSON.stringify({ ...p, assets: [...written.values()] }, null, 2));
-      const ctx = { capture: p, assets: written, breakpoints, keyframes, siteProblems: assets.problems };
+      const ctx = { capture: p, assets: written, breakpoints, keyframes, siteProblems: assets.problems, scripts: scriptEntries.filter((e) => e.pages.includes(p.page)) };
       await writeFile(paths.brief, renderBrief(ctx));
       await writeFile(paths.content, renderContent(ctx));
       await writeFile(paths.specs, renderSpecs(ctx));
@@ -64,7 +69,7 @@ export async function captureSite(startUrl: string, o: CaptureOptions): Promise<
         title: p.design.desktop?.meta.title ?? "", sections: p.viewports.find((v) => v.name === "desktop")?.sections.length ?? 0,
       })),
     });
-    console.log(`\nWrote ${rel(s.dir)}/ (${pages.length} page(s)) and ${rel(s.publicDir)}/ (${written.size} asset URLs).`);
+    console.log(`\nWrote ${rel(s.dir)}/ (${pages.length} page(s), ${scriptEntries.length} scripts and data files in ${rel(s.scriptsMd)}) and ${rel(s.publicDir)}/ (${written.size} asset URLs).`);
   } finally {
     await browser.close();
   }

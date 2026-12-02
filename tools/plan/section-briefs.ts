@@ -99,12 +99,19 @@ function renderSectionBrief({ c, s, mobile, id, file, target, scenes, local }: S
     for (const sc of scenes) {
       out.push(`- ${sc.viewport}: track ${sc.track.trackHeight}px, sticky top ${sc.track.stickyTop}px, boundaries \`[${sceneBoundaries(sc.timeline).join(", ")}]\`${sc.sequence ? `, sequence \`${sc.sequence.publicPath}\` (${sc.sequence.frames} frames, ${sc.sequence.width}x${sc.sequence.height})` : ""}`);
       out.push(...sc.timeline.map((t) => `  - ${Math.round(t.from * 100)}%-${Math.round(t.to * 100)}%: ${t.label || "(transition)"}`));
+      if (sc.curves?.some((c) => c.curve.some(([, o]) => o > 0.05 && o < 0.95))) out.push(`  - crossfade curves (\`curves\` prop): \`${JSON.stringify(sc.curves.map((c) => c.curve))}\``);
     }
     out.push("");
   }
   out.push("## Copy (verbatim)", "", "```text", s.text.trim(), "```", "");
   if (s.images.length) out.push("## Images", "", bullets(s.images.map((i) => `${local(i.src)} (alt "${i.alt}", shown ${i.w}x${i.h})`)));
   if (s.links.length) out.push("## Links", "", bullets(s.links.map((l) => `[${l.text || "(no text)"}](${l.href})`)));
+  const hovers = (c.hovers ?? []).filter((h) => h.y >= s.box.y && h.y < s.box.y + s.box.h);
+  if (hovers.length) {
+    out.push("## Hover states", "", mdTable(["Control", "Changes on hover", "Transition", "Opens"], hovers.map((h) => [
+      h.label, h.changes.map((x) => `${x.prop}: ${x.from} -> ${x.to}`).join("; ") || "(no style change)", h.transition || "instant", h.reveals ? `${h.reveals} links` : "",
+    ])));
+  }
   out.push("## Desktop specs", "", mdTable(specHead, specRows(s)));
   if (mobile) out.push("## Mobile specs", "", mdTable(specHead, specRows(mobile)));
   out.push("## Done when", "", `\`npm run compare -- ${c.site} --page ${c.page} --section ${id}\` passes (report in \`compare/section-${id}/\`), and any issue from \`audit.md\` that points at this section is fixed.`, "");

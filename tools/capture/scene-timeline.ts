@@ -41,3 +41,22 @@ export function sceneBoundaries(timeline: TimelineSegment[]): number[] {
   for (let i = 1; i < labelled.length; i++) out.push(round((labelled[i - 1].to + labelled[i].from) / 2));
   return out;
 }
+
+/**
+ * Drop points a straight line between their neighbours already predicts
+ * within `tolerance`, keeping the ends. Turns ~90 samples into a handful of
+ * points that still describe every fade. Pure.
+ */
+export function simplifyCurve(points: [number, number][], tolerance = 0.03): [number, number][] {
+  if (points.length <= 2) return points.map(([x, y]) => [round(x), round(y)]);
+  const keep = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x0, y0] = keep[keep.length - 1];
+    const [x2, y2] = points[i + 1];
+    const [x, y] = points[i];
+    const predicted = x2 === x0 ? y0 : y0 + ((y2 - y0) * (x - x0)) / (x2 - x0);
+    if (Math.abs(predicted - y) > tolerance) keep.push(points[i]);
+  }
+  keep.push(points[points.length - 1]);
+  return keep.map(([x, y]) => [round(x), round(y)]);
+}

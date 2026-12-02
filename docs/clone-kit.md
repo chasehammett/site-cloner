@@ -49,6 +49,20 @@ import { ImageSequence, PinnedScenes } from "@/components/clone-kit";
 
 The stage also gets `--progress` (0 to 1) and `data-active-scene`, so CSS can drive anything else.
 
+### Crossfades
+
+When the source fades scenes gradually with scroll, the brief prints **opacity curves**: one list of `[progress, opacity]` points per scene, measured at every capture step and simplified. Pass them as `curves` (or `curvesByMedia` per breakpoint) and use `opacity(i)`:
+
+```tsx
+<PinnedScenes ... curvesByMedia={{ "(max-width: 800px)": MOBILE_CURVES }}>
+  {({ active, opacity }) => (
+    <div className="scene" style={{ opacity: opacity(0), visibility: opacity(0) > 0.01 ? "visible" : "hidden" }}>...</div>
+  )}
+</PinnedScenes>
+```
+
+When a viewport has no curves, `opacity(i)` is 1 for the active scene and 0 otherwise.
+
 Plain HTML equivalent:
 
 ```html
@@ -66,15 +80,15 @@ Plain HTML equivalent:
 </section>
 ```
 
-The active scene gets the class `is-active`; `html/css/site.css` fades it in.
+The active scene gets the class `is-active`; `html/css/site.css` fades it in. For crossfades add `data-curves='[...]'` (and `data-curves-mobile`) with the brief's curves; scenes then follow them exactly.
 
 ## Image sequences
 
 Capture records whatever a pinned stage draws on its `<canvas>`, one frame per scroll step. It works whether the source used WebGL, a packed frame file or a video. Frames are saved as `frame-001.webp` and up. Frame *i* corresponds to progress *i*/(frames - 1).
 
-Only the sequence matching the current media query is downloaded.
+Only the sequence matching the current media query is downloaded. Frames are WebP at quality 0.75 by default (`--sequence-quality` to change). Capture with `--retina` to record them at 2x for sharp high-DPI screens, at about 4x the bytes.
 
 ## Known limits
 
-- Scenes switch at their boundaries with a short CSS fade. A source that crossfades continuously with scroll position needs `--progress` in CSS (for example `opacity: calc(...)`) to match exactly.
-- Hover effects and pointer-driven canvases are not recorded; rebuild them by hand.
+- Movement other than opacity (scenes that slide or scale with scroll) is not recorded as curves; use `--progress` in CSS, guided by the scroll frames.
+- Pointer-driven canvases are not recorded. Hover effects are recorded as style changes in `specs.md`, not as animations.

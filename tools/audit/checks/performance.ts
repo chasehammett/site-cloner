@@ -13,7 +13,7 @@ export function performanceChecks(f: PageFacts): Issue[] {
   if (total > 3 * 1024 * 1024) {
     const biggest = [...f.resources].sort((a, b) => b.bytes - a.bytes).slice(0, 5);
     out.push(issue({ id: "perf/page-weight", category: "Performance", severity: total > 6 * 1024 * 1024 ? "high" : "medium", fixWhere: "rebuild",
-      title: `Page downloads ${formatBytes(total)} (${f.viewport})`, detail: "Heavy pages load slowly on mobile data and cost visitors money.",
+      title: `Page downloads ${formatBytes(total)} (${f.viewport})`, magnitude: total, detail: "Heavy pages load slowly on mobile data and cost visitors money.",
       fix: "Compress and resize the largest files listed; aim under 1.5 MB for a marketing page." },
     [`${page} at ${f.viewport}`, ...biggest.map((r) => `${page} at ${f.viewport}: ${formatBytes(r.bytes)} ${r.url}`)]));
   }
@@ -52,17 +52,17 @@ export function performanceChecks(f: PageFacts): Issue[] {
   const { lcp, cls, ttfb } = f.timing;
   if (lcp > 2500) {
     out.push(issue({ id: "perf/lcp", category: "Performance", severity: lcp > 4000 ? "high" : "medium", fixWhere: "rebuild",
-      title: `Largest content paints at ${(lcp / 1000).toFixed(1)}s (${f.viewport})`, detail: "Google treats over 2.5s as needing improvement. Lab measurement from the audit machine.",
+      title: `Largest content paints at ${(lcp / 1000).toFixed(1)}s (${f.viewport})`, magnitude: lcp, detail: "Google treats over 2.5s as needing improvement. Lab measurement from the audit machine.",
       fix: "Preload the hero image or font, shrink it, and remove render-blocking work before it." }, [page]));
   }
   if (cls > 0.1) {
     out.push(issue({ id: "perf/cls", category: "Performance", severity: cls > 0.25 ? "high" : "medium", fixWhere: "rebuild",
-      title: `Layout shifts while loading (CLS ${cls.toFixed(2)}, ${f.viewport})`, detail: "Content jumping under the visitor's thumb causes mis-taps. Google's threshold is 0.1.",
+      title: `Layout shifts while loading (CLS ${cls.toFixed(2)}, ${f.viewport})`, magnitude: cls, detail: "Content jumping under the visitor's thumb causes mis-taps. Google's threshold is 0.1.",
       fix: "Give images and embeds width/height or aspect-ratio, and reserve space for late content." }, [page]));
   }
   if (ttfb > 800) {
     out.push(issue({ id: "perf/ttfb", category: "Performance", severity: "low", fixWhere: "hosting",
-      title: `Server takes ${Math.round(ttfb)}ms to respond`, detail: "A slow first byte delays everything else.",
+      title: `Server takes ${Math.round(ttfb)}ms to respond`, magnitude: ttfb, detail: "A slow first byte delays everything else.",
       fix: "Serve the page statically from a CDN (the rebuild's static export does this)." }, [page]));
   }
 

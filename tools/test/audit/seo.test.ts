@@ -14,14 +14,23 @@ describe("seoChecks", () => {
     expect(i).toMatchObject({ id: "seo/title-missing", severity: "high", where: ["/about/"] });
   });
 
-  it("flags titles that are too short or too long", () => {
-    expect(ids(seoChecks(withMeta({ title: "Home" })))).toEqual(["seo/title-length"]);
-    expect(ids(seoChecks(withMeta({ title: "x".repeat(61) })))).toEqual(["seo/title-length"]);
+  it("flags titles that are too short or too wide in pixels", () => {
+    expect(seoChecks(withMeta({ title: "Home" }))[0].title).toBe("Title is only 4 characters");
+    const wide = seoChecks(withMeta({ title: "W".repeat(40) }));
+    expect(wide[0]).toMatchObject({ id: "seo/title-length", title: "Title is about 755px wide and may be cut off" });
+    // 61 narrow characters fit: width, not count, decides
+    expect(seoChecks(withMeta({ title: "i".repeat(61) }))).toEqual([]);
   });
 
-  it("flags missing and badly sized descriptions", () => {
+  it("flags missing, short and too-wide descriptions", () => {
     expect(ids(seoChecks(withMeta({ description: "" })))).toEqual(["seo/description-missing"]);
-    expect(ids(seoChecks(withMeta({ description: "Too short." })))).toEqual(["seo/description-length"]);
+    expect(seoChecks(withMeta({ description: "Too short." }))[0]).toMatchObject({ title: "Meta description is only 10 characters", where: ["/about/"] });
+    const long = "SEO, generative engine optimization (GEO), and digital marketing from Kīhei Tech Co. Start with a $100 search and conversion audit or a scoped search improvement.";
+    const [i] = seoChecks(withMeta({ description: long }));
+    expect(i.title).toBe("Meta description is about 962px wide and will likely be cut off");
+    expect(i.where[0]).toBe('/about/: desktop shows "SEO, generative engine optimization (GEO), and digital marketing from Kīhei Tech Co. Start with a $100 search and conversion audit or a scoped search..."');
+    const fits = "Custom software solutions for business systems, web apps, websites, custom apps, and search. Based in Kīhei, serving Maui and remote clients nationwide.";
+    expect(seoChecks(withMeta({ description: fits }))).toEqual([]);
   });
 
   it("flags missing and multiple h1s", () => {

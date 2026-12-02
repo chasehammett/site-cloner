@@ -25,6 +25,13 @@ describe("mergeIssues and sortIssues", () => {
     expect(merged[0].title).toBe("a title");
   });
 
+  it("keeps the title of the bigger problem at equal severity", () => {
+    const small = { ...make("perf/page-weight", "medium", ["/ at mobile"]), title: "3.6 MB (mobile)", magnitude: 3.6 };
+    const big = { ...make("perf/page-weight", "medium", ["/ at desktop"]), title: "5.6 MB (desktop)", magnitude: 5.6 };
+    expect(mergeIssues([small, big])[0].title).toBe("5.6 MB (desktop)");
+    expect(mergeIssues([big, small])[0].title).toBe("5.6 MB (desktop)");
+  });
+
   it("does not double-count identical examples", () => {
     const [m] = mergeIssues([make("a", "low", ["/1"]), make("a", "low", ["/1"])]);
     expect(m.count).toBe(1);

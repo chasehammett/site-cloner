@@ -22,3 +22,8 @@ research/*/pages/*/compare/
 research/*/pages/*/audit-rebuild.md
 research/*/compare-summary.md
 research/*/audit-rebuild.md
+
+# Offline mirrors are regenerated with `npm run mirror`.
+mirror/
+# Raw copies of source scripts and data (catalogued in scripts.md / scripts.json).
+research/*/source-scripts/

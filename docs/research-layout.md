@@ -8,11 +8,13 @@ research/<site>/                       one folder per source site, e.g. kiheitec
 ├── audit.md / audit.json              site-wide audit: every issue across all pages
 ├── audit-rebuild.md                   rebuild vs source: fixed / still present / new
 ├── compare-summary.md                 latest compare --all, one row per page
+├── scripts.md / scripts.json          every script and data file: role, loading, what to do with it
+├── source-scripts/                    copies of those scripts and data files, for reading (not committed)
 ├── source-css/                        the source's stylesheets, for reference only
 └── pages/<page>/                      one folder per page: home, contact, services-websites
     ├── brief.md                       START HERE: sections, scenes, type, color, layout, behaviour, metadata
     ├── content.md                     verbatim copy, links and images per section
-    ├── specs.md                       measured box, font, color, padding, radius of every key element
+    ├── specs.md                       hover states, then box, font, color, padding, radius of every key element
     ├── fonts.css                      @font-face rules pointing at the downloaded font files
     ├── audit.md / audit.json          issues on this page
     ├── audit-rebuild.md               this page's rebuild vs source
@@ -34,6 +36,10 @@ public/sites/<site>/                   assets the rebuild serves at /sites/<site
 ├── images/  fonts/  media/  files/    every file the pages loaded, named by URL, typed by bytes
 └── sequences/<page>-<viewport>-sceneN/frame-001.webp ...   recorded canvas animations
 ```
+
+mirror/<site>/                         `npm run mirror`: working offline copy at the original paths
+├── MIRROR.md                          pages, files, third-party dependencies, what needs a server
+└── mirror.json                        origin and pages, used by mirror-serve --fill
 
 Viewports are mobile 390px, tablet 768px, desktop 1440px and wide 1920px.
 

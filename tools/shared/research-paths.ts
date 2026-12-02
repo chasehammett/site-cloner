@@ -13,6 +13,10 @@ export interface SitePaths {
   siteAuditJson: string;
   compareSummary: string; // latest compare across all pages
   stylesheets: string; // source stylesheets, for reference
+  scriptsDir: string; // every script and data file the site loads, for reference and the mirror
+  scriptsJson: string;
+  scriptsMd: string; // catalog: what each script is and what to do with it
+  mirrorDir: string; // mirror/<site>/: working offline copy from `npm run mirror`
   publicDir: string; // public/sites/<site>/ (assets served by the rebuild)
   publicUrl: string; // /sites/<site>
 }
@@ -26,6 +30,10 @@ export function sitePaths(site: string, root = ROOT): SitePaths {
     siteAuditJson: join(dir, "audit.json"),
     compareSummary: join(dir, "compare-summary.md"),
     stylesheets: join(dir, "source-css"),
+    scriptsDir: join(dir, "source-scripts"),
+    scriptsJson: join(dir, "scripts.json"),
+    scriptsMd: join(dir, "scripts.md"),
+    mirrorDir: join(root, "mirror", site),
     publicDir: join(root, "public", "sites", site),
     publicUrl: `/sites/${site}`,
   };

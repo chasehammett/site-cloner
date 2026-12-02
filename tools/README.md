@@ -20,8 +20,12 @@ capture/                   npm run capture
   capture-site.ts          orchestrates: crawl, capture each page, write assets and reports
   capture-page.ts          one page at every viewport
   assets.ts                collects, downloads, verifies and writes every asset
-  scroll-scenes.ts         records pinned scenes and canvas animations
-  scene-timeline.ts        pure: samples -> timeline -> scene boundaries
+  scroll-scenes.ts         records pinned scenes, opacity curves and canvas animations
+  scene-timeline.ts        pure: samples -> timeline -> boundaries; curve simplification
+  hover-states.ts          hovers each distinct control and records what changes
+  hover-diff.ts            pure: computed-style before/after diff
+  scripts.ts               collects every script and data file; writes scripts.md
+  script-catalog.ts        pure: what a script is (analytics, chat, runtime...) and what to do
   crawl.ts / crawl-urls.ts page discovery (runtime / pure URL rules)
   capture-report.ts        brief.md, content.md, specs.md
 
@@ -45,10 +49,15 @@ plan/                      npm run plan
   section-briefs.ts        work orders per section
   owned-files.ts           which file each section builder owns
 
+mirror/                    npm run mirror, mirror-serve
+  mirror-site.ts           saves the original pages and every same-site file at its path; --fill
+  mirror-paths.ts          pure: URL -> file path, absolute -> relative links
+
 export/                    npm run export:html, seo-files, preview, dev:html
   export-html.ts / html-assets.ts   plain-HTML export (runtime / pure)
   seo-files.ts / seo-render.ts      robots.txt and sitemap.xml (runtime / pure)
-  serve.ts                 dependency-free static server
+  static-server.ts         dependency-free static server (includes, --fill hook)
+  serve.ts                 command-line wrapper for it
 
 test/                      mirrors the folders above; fixtures/ holds shared test data
 ```
@@ -57,4 +66,5 @@ test/                      mirrors the folders above; fixtures/ holds shared tes
 
 - **Pure logic lives in its own file** (`*-urls.ts`, `*-timeline.ts`, `checks/*.ts`, `*-render.ts`) so it can be unit tested without a browser. Runtime files only wire things together.
 - **In-page functions** passed to `page.evaluate` (in `page-probes.ts`, `audit-probe.ts`, `pixel-diff.ts`, `scroll-scenes.ts`) are serialised into the browser. They must be self-contained: no imports and no references to module scope.
+- **Measure what visitors see before full-page screenshots.** Full-page capture resizes the viewport, and sites that react to resize (layout switches, motion fallbacks) would otherwise be measured in the wrong state.
 - **Never measure an error page.** Navigation goes through `gotoChecked`, which retries transient failures and throws instead of scoring a 5xx.

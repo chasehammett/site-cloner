@@ -6,12 +6,13 @@ Rebuild a website you own, or have permission to copy, as clean static code, fix
 capture ──► audit ──► plan ──► build ──► compare ──► audit --rebuild ──► deliver
 ```
 
-- **Capture** measures the live site at four screen sizes: scroll frames, every asset (checked by its bytes), fonts, type and color tokens, per-element specs, exact copy, and pinned scroll scenes (including recordings of canvas animations).
+- **Capture** measures the live site at four screen sizes: scroll frames, every asset (checked by its bytes), fonts, type and color tokens, per-element specs, hover states, exact copy, every script with what to do about it, and pinned scroll scenes (timelines, crossfade curves, recordings of canvas animations).
 - **Audit** finds SEO, accessibility, performance, reliability, security and content problems, and says whether each one belongs to the rebuild, the hosting or the owner.
 - **Plan** splits each page into per-section work orders that several builders can work on in parallel.
 - **Compare** scores the rebuild against the source, section by section and screen by screen, and points at the worst differences with diff images.
 - **Audit the rebuild** lists which source issues were fixed, which remain, and anything new.
 - **Deliver** as a Next.js static export or plain HTML files.
+- **Mirror** (optional) makes a working offline copy where the site's own scripts run unchanged.
 
 Rewritten from [ai-website-cloner-template](https://github.com/JCodesMore/ai-website-cloner-template), which is a prompt and an empty starter.
 
@@ -35,6 +36,8 @@ npm run build && npm run preview
 npm run audit -- --rebuild your-site-com              # prove the issues are fixed
 ```
 
+Working offline copy instead of a rebuild: `npm run mirror -- https://your-site.com` then `npm run mirror-serve -- your-site-com --fill`.
+
 Audit any site without rebuilding it: `npm run audit -- https://any-site.com --crawl`. In Claude Code: `/audit-site https://any-site.com`.
 
 All commands: `npm run help`.
@@ -48,6 +51,7 @@ All commands: `npm run help`.
 | `html/` | **Plain-HTML target.** Pages, `css/site.css`, `js/clone-kit.js`. See [html/README.md](html/README.md). |
 | `research/<site>/` | Capture output, audits and compare reports. Map in [docs/research-layout.md](docs/research-layout.md). |
 | `public/sites/<site>/` | Downloaded assets the rebuild serves. |
+| `mirror/<site>/` | Offline copies from `npm run mirror`. |
 | `docs/` | How everything works. |
 | `.agents/skills/clone-website/` | The agent workflow (`/clone` in Claude Code). |
 | `.github/`, `.gitlab-ci.yml` | CI: checks the tools, and compares and audits every committed rebuild. |
@@ -68,8 +72,9 @@ All commands: `npm run help`.
 ## Limits
 
 - Pages are captured as an anonymous visitor sees them: no logins, A/B variants or geo-specific content.
-- Pinned scenes switch at measured boundaries; a source that crossfades continuously needs `--progress` in CSS to match exactly.
-- Hover effects and pointer-driven canvases are not recorded.
+- Scroll scenes are recorded as boundaries and opacity curves; movement such as sliding or scaling is left to the scroll frames.
+- Pointer-driven canvases are not recorded; hover effects are recorded as style changes.
+- The mirror cannot run server features (form posts, APIs); MIRROR.md lists them.
 - Copy and assets belong to the site owner. Only rebuild sites you own or have permission to copy.
 
 MIT licensed; see LICENSE.

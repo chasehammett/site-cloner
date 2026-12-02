@@ -33,10 +33,10 @@ export async function launch(): Promise<Browser> {
   return chromium.launch();
 }
 
-export async function newContext(browser: Browser, vp: Viewport): Promise<BrowserContext> {
+export async function newContext(browser: Browser, vp: Viewport, deviceScaleFactor = 1): Promise<BrowserContext> {
   return browser.newContext({
     viewport: { width: vp.width, height: vp.height },
-    deviceScaleFactor: 1,
+    deviceScaleFactor,
     isMobile: vp.mobile,
     hasTouch: vp.mobile,
     ignoreHTTPSErrors: false,

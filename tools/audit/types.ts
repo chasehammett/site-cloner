@@ -22,6 +22,7 @@ export interface Issue {
   fixWhere: FixWhere;
   where: string[]; // examples: page + element, capped
   count: number; // total occurrences
+  magnitude?: number; // size of the problem (bytes, ms, px...) so merged issues keep the worst title
 }
 
 export interface ImageFact {

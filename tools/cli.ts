@@ -10,6 +10,8 @@ import type { Issue } from "./audit/types.ts";
 import { captureSite } from "./capture/capture-site.ts";
 import { compareSite, localUrlFor, pagesToCompare } from "./compare/compare-site.ts";
 import { exportHtml } from "./export/export-html.ts";
+import { startStaticServer } from "./export/static-server.ts";
+import { fillFromOrigin, mirrorSite, mirrorSummary } from "./mirror/mirror-site.ts";
 import { writeSeoFiles } from "./export/seo-files.ts";
 import { planSite, type Target } from "./plan/section-briefs.ts";
 import { pickViewports } from "./shared/browser.ts";
@@ -21,8 +23,10 @@ const USAGE = `
 site-cloner commands (pass arguments after --, e.g. npm run capture -- https://site.com)
 
   capture <url> [--crawl] [--max-pages 25] [--viewports mobile,desktop] [--no-audit]
-      Measure the source: screenshots, scroll frames, scenes, assets, fonts, specs, copy.
-      Also audits it for issues to fix in the rebuild (skip with --no-audit).
+          [--sequence-quality 0.75] [--retina]
+      Measure the source: screenshots, scroll frames, scenes, hover states, assets,
+      scripts, fonts, specs, copy. Also audits it (skip with --no-audit).
+      --retina records scroll-animation frames at 2x (sharper, about 4x the bytes).
 
   audit <url> [--crawl] [--max-pages 25]
       Audit any site for SEO, accessibility, performance, reliability, security and content issues.
@@ -37,6 +41,14 @@ site-cloner commands (pass arguments after --, e.g. npm run capture -- https://s
   compare <site|url> [--page home | --all] [--section s03] [--local http://localhost:3000]
           [--threshold 0.1] [--viewports mobile,desktop]
       Score the rebuild against the source. Exit code 0 only on PASS.
+
+  mirror <url> [--crawl] [--max-pages 25]
+      Working offline copy in mirror/<site>/: original HTML, CSS, JS and every file the
+      site's own server sends, at the same paths. The site's scripts run unchanged.
+
+  mirror-serve <site> [--port 4100] [--fill]
+      Serve the mirror. Compare against it with --local http://localhost:4100.
+      --fill fetches any file still missing from the live site on first request and keeps it.
 
   seo-files <site> --origin https://www.example.com [--target next|html]
       Write robots.txt and sitemap.xml for the rebuild.
@@ -77,7 +89,10 @@ async function main(): Promise<number> {
       if (!positional[0]) throw new Error("Usage: npm run capture -- <url>");
       const url = toUrl(positional[0]);
       console.log(`Capturing ${url}${flags.crawl ? ` and up to ${maxPages} linked pages` : ""}`);
-      await captureSite(url, { crawl: Boolean(flags.crawl), maxPages, viewports: pickViewports(str(flags.viewports)), audit: !flags["no-audit"], site: str(flags.site) });
+      await captureSite(url, {
+        crawl: Boolean(flags.crawl), maxPages, viewports: pickViewports(str(flags.viewports)), audit: !flags["no-audit"], site: str(flags.site),
+        sequenceQuality: Number(str(flags["sequence-quality"]) ?? 0.75), retina: Boolean(flags.retina),
+      });
       return 0;
     }
 
@@ -120,6 +135,24 @@ async function main(): Promise<number> {
       const r = await compareSite({ site, pages, localBase, viewports: pickViewports(str(flags.viewports)), threshold, worst: Number(str(flags.worst) ?? 3), section: str(flags.section) });
       for (const row of r.rows) console.log(`${row.result?.pass ? "PASS" : "FAIL"} ${row.route} ${row.result ? row.result.reportPath : row.error}`);
       return r.pass ? 0 : 1;
+    }
+
+    case "mirror": {
+      if (!positional[0]) throw new Error("Usage: npm run mirror -- <url> [--crawl]");
+      const url = toUrl(positional[0]);
+      console.log(`Mirroring ${url}${flags.crawl ? ` and up to ${maxPages} linked pages` : ""}`);
+      console.log(mirrorSummary(await mirrorSite(url, { crawl: Boolean(flags.crawl), maxPages, site: str(flags.site) })));
+      return 0;
+    }
+
+    case "mirror-serve": {
+      const site = positional[0];
+      if (!site) throw new Error("Usage: npm run mirror-serve -- <site>");
+      const port = Number(str(flags.port) ?? 4100);
+      const dir = sitePaths(site).mirrorDir;
+      await startStaticServer({ roots: [dir], port, onMissing: flags.fill ? (path) => fillFromOrigin(dir, path) : undefined });
+      console.log(`Serving ${rel(sitePaths(site).mirrorDir)}/ at http://localhost:${port} (Ctrl+C to stop)`);
+      return new Promise<number>(() => undefined); // keep serving
     }
 
     case "seo-files": {

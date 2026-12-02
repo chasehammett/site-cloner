@@ -23,6 +23,17 @@ npm run capture -- https://site.com --crawl    # sitemap + linked pages (default
 
 Writes `research/<site>/` and `public/sites/<site>/` (see [research-layout.md](research-layout.md)). Capture also runs the audit unless you pass `--no-audit`.
 
+Besides the visuals, capture records **hover states** (in `specs.md`) and every **script and data file** the site runs (in `research/<site>/scripts.md`): what each one is (analytics, chat, payments, framework runtime, the site's own code...) and what the rebuild should do with it.
+
+### Mirror (optional)
+
+```bash
+npm run mirror -- https://site.com [--crawl]
+npm run mirror-serve -- <site> --fill          # on :4100
+```
+
+A working offline copy: original HTML, CSS and JavaScript at their original paths, so the site's own scripts run unchanged. Use it as a fallback deliverable, as a reference while rebuilding a complex interaction, or as a 100% baseline for compare (`--local http://localhost:4100`). `--fill` fetches any file the site's scripts ask for that the mirror pass missed. `MIRROR.md` lists what still loads from third parties and what cannot work without a server (forms, APIs).
+
 ## 2. Audit
 
 Runs automatically with capture; run it alone on any URL with `npm run audit -- https://site.com [--crawl]`. Read `research/<site>/audit.md`. It groups issues by where the fix belongs. Everything under "Fix in the rebuild" should be fixed in the copy rather than reproduced. See [audit-checks.md](audit-checks.md).

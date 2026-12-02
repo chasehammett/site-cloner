@@ -13,9 +13,9 @@ Pages are checked at desktop (1440px) and mobile (390px). Timings are measured o
 | Id | Severity | Fix | Fires when |
 |---|---|---|---|
 | `seo/title-missing` | high | rebuild | No `<title>` |
-| `seo/title-length` | low | rebuild | Title under 15 or over 60 characters |
+| `seo/title-length` | low | rebuild | Title under 15 characters, or wider than about 600px in 20px Arial (Google truncates by width, roughly 50-60 characters) |
 | `seo/description-missing` | medium | rebuild | No meta description |
-| `seo/description-length` | low | rebuild | Description under 50 or over 160 characters |
+| `seo/description-length` | low | rebuild | Description under 50 characters, or wider than about 920px in 13px Arial, the desktop cut-off (mobile shows about 680px). Google sets no length limit; it truncates to fit the screen. The finding quotes what desktop will show. |
 | `seo/h1-missing` | medium | rebuild | No visible h1 |
 | `seo/h1-multiple` | low | rebuild | More than one visible h1 |
 | `seo/heading-skip` | low | rebuild | A heading level jumps by more than one (h2 to h4) |

@@ -11,7 +11,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Page } from "playwright";
 import type { Viewport } from "../shared/browser.ts";
-import { compressTimeline, sampleCount, type TimelineSample, type TimelineSegment } from "./scene-timeline.ts";
+import { compressTimeline, sampleCount, simplifyCurve, type TimelineSample, type TimelineSegment } from "./scene-timeline.ts";
 
 export interface PinnedTrack {
   index: number;
@@ -28,6 +28,8 @@ export interface SceneCapture {
   scrollStart: number; // window.scrollY where pinning starts
   scrollEnd: number; // window.scrollY where the stage releases
   timeline: TimelineSegment[];
+  /** Opacity over progress for each scene heading, simplified; for sources that crossfade with scroll. */
+  curves: { label: string; curve: [number, number][] }[];
   sequence: { dir: string; publicPath: string; frames: number; width: number; height: number; format: string } | null;
   video: { src: string; times: number[] } | null;
 }
@@ -58,6 +60,7 @@ function findTracks(): PinnedTrack[] {
 
 interface StepReading {
   label: string;
+  opacities: { label: string; opacity: number }[]; // every heading on the stage, visible or not
   canvas: string | null; // data URL
   canvasSize: { w: number; h: number } | null;
   videoTime: number | null;
@@ -65,9 +68,9 @@ interface StepReading {
 }
 
 /** In-page: what the stage shows right now. Self-contained. */
-async function readStage(index: number): Promise<StepReading> {
+async function readStage([index, quality]: [number, number]): Promise<StepReading> {
   const stage = document.querySelector(`[data-cloner-pin="${index}"]`);
-  if (!stage) return { label: "", canvas: null, canvasSize: null, videoTime: null, videoSrc: null };
+  if (!stage) return { label: "", opacities: [], canvas: null, canvasSize: null, videoTime: null, videoSrc: null };
   const shown = (el: Element): boolean => {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || r.bottom < 0 || r.top > window.innerHeight) return false;
@@ -77,6 +80,16 @@ async function readStage(index: number): Promise<StepReading> {
     }
     return true;
   };
+  // Effective opacity of each heading: the product of opacities up to the stage.
+  const opacities = [...stage.querySelectorAll("h1,h2,h3")].map((h) => {
+    let o = 1;
+    for (let n: Element | null = h; n && n !== stage.parentElement; n = n.parentElement) {
+      const cs = getComputedStyle(n);
+      if (cs.display === "none" || cs.visibility === "hidden") { o = 0; break; }
+      o *= Number(cs.opacity);
+    }
+    return { label: ((h as HTMLElement).innerText || h.textContent || "").replace(/\s+/g, " ").trim().slice(0, 60), opacity: Math.round(o * 100) / 100 };
+  });
   const headings = [...stage.querySelectorAll("h1,h2,h3")].filter(shown);
   const biggest = headings.sort((a, b) => parseFloat(getComputedStyle(b).fontSize) - parseFloat(getComputedStyle(a).fontSize))[0];
   const label = ((biggest as HTMLElement | undefined)?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 60);
@@ -87,7 +100,7 @@ async function readStage(index: number): Promise<StepReading> {
   let data: string | null = null;
   if (canvas) {
     try {
-      data = canvas.toDataURL("image/webp", 0.85);
+      data = canvas.toDataURL("image/webp", quality);
       if (data.length < 1500) data = null; // blank (e.g. WebGL without preserveDrawingBuffer)
     } catch {
       data = null; // tainted by cross-origin images
@@ -96,6 +109,7 @@ async function readStage(index: number): Promise<StepReading> {
   const video = [...stage.querySelectorAll("video")].filter(shown)[0];
   return {
     label,
+    opacities,
     canvas: data,
     canvasSize: canvas ? { w: canvas.width, h: canvas.height } : null,
     videoTime: video ? Math.round(video.currentTime * 1000) / 1000 : null,
@@ -103,7 +117,14 @@ async function readStage(index: number): Promise<StepReading> {
   };
 }
 
-export async function captureScenes(page: Page, vp: Viewport, out: { publicDir: string; publicUrl: string; pageSlug: string }): Promise<SceneCapture[]> {
+export interface SceneOptions {
+  publicDir: string;
+  publicUrl: string;
+  pageSlug: string;
+  quality: number; // WebP quality for recorded frames, 0-1
+}
+
+export async function captureScenes(page: Page, vp: Viewport, out: SceneOptions): Promise<SceneCapture[]> {
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const tracks = await page.evaluate(findTracks);
   const scenes: SceneCapture[] = [];
@@ -116,14 +137,20 @@ export async function captureScenes(page: Page, vp: Viewport, out: { publicDir: 
     let size: { w: number; h: number } | null = null;
     let fallbackToScreenshot = false;
     const videoTimes: number[] = [];
+    const opacityPoints = new Map<string, [number, number][]>();
     let videoSrc: string | null = null;
 
     for (let i = 0; i < n; i++) {
       const progress = i / (n - 1);
       await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(scrollStart + progress * (scrollEnd - scrollStart)));
       await page.waitForTimeout(160);
-      const r = await page.evaluate(readStage, track.index);
+      const r = await page.evaluate(readStage, [track.index, out.quality] as [number, number]);
       samples.push({ progress, label: r.label });
+      for (const o of r.opacities) {
+        if (!o.label) continue;
+        if (!opacityPoints.has(o.label)) opacityPoints.set(o.label, []);
+        opacityPoints.get(o.label)!.push([progress, o.opacity]);
+      }
       if (r.videoTime !== null) { videoTimes.push(r.videoTime); videoSrc = r.videoSrc; }
       if (r.canvasSize) size = r.canvasSize;
       if (r.canvas && !fallbackToScreenshot) {
@@ -146,6 +173,9 @@ export async function captureScenes(page: Page, vp: Viewport, out: { publicDir: 
     }
     scenes.push({
       viewport: vp.name, track, scrollStart, scrollEnd, timeline: compressTimeline(samples), sequence,
+      curves: [...opacityPoints.entries()]
+        .filter(([, pts]) => pts.some(([, o]) => o > 0.05))
+        .map(([label, pts]) => ({ label, curve: simplifyCurve(pts) })),
       video: videoSrc ? { src: videoSrc, times: videoTimes } : null,
     });
   }

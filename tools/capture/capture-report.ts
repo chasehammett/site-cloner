@@ -1,10 +1,11 @@
 // The markdown a builder reads after capture: brief.md (what to build),
 // content.md (the exact copy) and specs.md (measured element styles).
 
-import { bullets, mdTable } from "../shared/markdown.ts";
+import { bullets, formatBytes, mdTable } from "../shared/markdown.ts";
 import type { DesignInfo } from "../shared/page-probes.ts";
 import type { AssetRecord } from "./assets.ts";
 import type { PageCapture } from "./capture-page.ts";
+import type { ScriptEntry } from "./scripts.ts";
 import { sceneBoundaries } from "./scene-timeline.ts";
 
 export interface ReportContext {
@@ -13,11 +14,12 @@ export interface ReportContext {
   breakpoints: { px: number; count: number }[];
   keyframes: string[];
   siteProblems: string[];
+  scripts: ScriptEntry[]; // scripts and data files this page loaded
 }
 
 const localPath = (assets: Map<string, AssetRecord>) => (u: string): string => assets.get(u)?.publicPath ?? `${u} (not captured)`;
 
-export function renderBrief({ capture: c, assets, breakpoints, keyframes, siteProblems }: ReportContext): string {
+export function renderBrief({ capture: c, assets, breakpoints, keyframes, siteProblems, scripts }: ReportContext): string {
   const d = c.design.desktop ?? Object.values(c.design)[0];
   const m = c.design.mobile;
   const local = localPath(assets);
@@ -55,6 +57,11 @@ export function renderBrief({ capture: c, assets, breakpoints, keyframes, sitePr
         [[sc.track.trackTop, sc.track.trackHeight, sc.track.stickyTop, sc.track.stickyHeight, `${sc.scrollStart}-${sc.scrollEnd}px`]]));
       out.push(mdTable(["Progress", "On stage"], sc.timeline.map((t) => [`${Math.round(t.from * 100)}%-${Math.round(t.to * 100)}%`, t.label || "(transition)"])));
       out.push(`Scene boundaries: \`[${sceneBoundaries(sc.timeline).join(", ")}]\``, "");
+      if (sc.curves.some((c) => c.curve.some(([, o]) => o > 0.05 && o < 0.95))) {
+        out.push("Scenes crossfade with scroll position. Pass these as `curves` (one per scene, in order) for an exact match:", "");
+        out.push("```json", JSON.stringify(sc.curves.map((c) => c.curve)), "```", "");
+        out.push(mdTable(["Scene", "Opacity points (progress: opacity)"], sc.curves.map((c) => [c.label, c.curve.map(([p, o]) => `${p}: ${o}`).join(", ")])));
+      }
       if (sc.sequence) out.push(`Canvas animation recorded as ${sc.sequence.frames} frames (${sc.sequence.width}x${sc.sequence.height} ${sc.sequence.format}) at \`${sc.sequence.publicPath}/frame-NNN.${sc.sequence.format}\`. Frame i corresponds to progress i/${sc.sequence.frames - 1}.`, "");
       if (sc.video) out.push(`Scroll-scrubbed video ${local(sc.video.src)}: time ${sc.video.times[0]}s at the start to ${sc.video.times.at(-1)}s at the end.`, "");
     }
@@ -81,6 +88,7 @@ export function renderBrief({ capture: c, assets, breakpoints, keyframes, sitePr
     out.push("## Behaviour to reproduce", "");
     out.push(`Motion libraries: ${d.motion.libraries.join(", ") || "none detected"}. Animations running at rest: ${d.motion.runningAnimations}. CSS keyframes: ${keyframes.slice(0, 15).join(", ") || "none"}.`, "");
     out.push(mdTable(["Control", "Label"], d.interactive.map((i) => [i.kind, i.label])));
+    out.push(`Hover states: ${c.hovers.length} distinct controls change on hover${c.hovers.some((h) => h.reveals) ? `, ${c.hovers.filter((h) => h.reveals).length} open a menu` : ""}. Details per section in \`specs.md\`.`, "");
     if (d.forms.length) out.push(mdTable(["Form action", "Method", "Fields"], d.forms.map((f) => [f.action, f.method, f.fields.join(", ")])));
     if (d.videos.length) out.push(mdTable(["Video", "Poster", "Autoplay", "Loop", "Muted"], d.videos.map((v) => [local(v.src), v.poster ? local(v.poster) : "", v.autoplay, v.loop, v.muted])));
 
@@ -96,6 +104,17 @@ export function renderBrief({ capture: c, assets, breakpoints, keyframes, sitePr
     const internal = new Set<string>();
     for (const s of desk.sections) for (const l of s.links) if (l.href.startsWith(origin)) internal.add(new URL(l.href).pathname);
     out.push("## Other pages linked from here", "", bullets([...internal].sort()));
+  }
+
+  if (scripts.length) {
+    out.push("## Scripts", "", "What this page runs and what to do with each. Full catalog and copies: `../../scripts.md`.", "");
+    const data = scripts.filter((e) => e.role === "runtime-data" && e.resourceType !== "inline");
+    const rows = scripts.filter((e) => !data.includes(e)).map((e) => [e.role, e.name, e.loading, e.advice]);
+    if (data.length) {
+      const biggest = [...data].sort((a, b) => b.bytes - a.bytes).slice(0, 3).map((e) => `${e.name} ${formatBytes(e.bytes)}`).join(", ");
+      rows.push(["runtime-data", `${data.length} files, ${formatBytes(data.reduce((n, e) => n + e.bytes, 0))} (largest: ${biggest})`, "fetched by scripts", data[0].advice]);
+    }
+    out.push(mdTable(["Role", "Name", "Loading", "What to do"], rows));
   }
 
   out.push("## Problems found during capture", "", bullets([...c.problems, ...siteProblems]));
@@ -130,6 +149,12 @@ export function renderContent({ capture: c, assets }: ReportContext): string {
 
 export function renderSpecs({ capture: c }: ReportContext): string {
   const out: string[] = [`# Element specs: ${c.finalUrl}`, "", "Boxes are page coordinates (x, y from the top of the document) at that viewport. Build to these numbers.", ""];
+  if (c.hovers.length) {
+    out.push("## Hover states (desktop)", "", "One row per distinct control. Reproduce the change and its transition.", "");
+    out.push(mdTable(["Control", "Changes on hover", "Transition", "Opens"], c.hovers.map((h) => [
+      h.label, h.changes.map((x) => `${x.prop}: ${x.from} -> ${x.to}`).join("; ") || "(no style change)", h.transition || "instant", h.reveals ? `${h.reveals} links` : "",
+    ])));
+  }
   for (const v of c.viewports.filter((x) => x.name === "desktop" || x.name === "mobile")) {
     out.push(`## ${v.name} (${v.width}px)`, "");
     for (const s of v.sections) {

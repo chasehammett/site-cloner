@@ -14,6 +14,11 @@
 //
 // The active scene gets the class "is-active"; the stage gets --progress (0-1)
 // and data-active-scene, so CSS can do the rest.
+//
+// For sources that crossfade with scroll, add the brief's opacity curves:
+//   data-curves='[[[0,1],[0.28,1],[0.31,0]],[[0.28,0],[0.33,1]]]'  (one curve per scene)
+//   data-curves-mobile='...'  (optional, uses data-mobile-query)
+// Scenes then follow the curves exactly instead of switching at boundaries.
 (function () {
   "use strict";
 
@@ -21,6 +26,18 @@
     var active = 0;
     for (var i = 0; i < boundaries.length; i++) if (progress >= boundaries[i]) active++;
     return active;
+  }
+
+  function curveAt(curve, progress) {
+    if (!curve || !curve.length) return 1;
+    if (progress <= curve[0][0]) return curve[0][1];
+    for (var i = 1; i < curve.length; i++) {
+      if (progress <= curve[i][0]) {
+        var x0 = curve[i - 1][0], y0 = curve[i - 1][1], x1 = curve[i][0], y1 = curve[i][1];
+        return x1 === x0 ? y1 : y0 + ((y1 - y0) * (progress - x0)) / (x1 - x0);
+      }
+    }
+    return curve[curve.length - 1][1];
   }
 
   function progressOf(track, stage) {
@@ -82,8 +99,13 @@
     if (!stage) return;
     var list = function (attr) { return (track.getAttribute(attr) || "").split(",").filter(Boolean).map(Number); };
     var query = track.getAttribute("data-mobile-query");
+    var mobile = function (attr) { return query && track.hasAttribute(attr + "-mobile") && window.matchMedia(query).matches; };
     var boundaries = function () {
-      return query && track.hasAttribute("data-boundaries-mobile") && window.matchMedia(query).matches ? list("data-boundaries-mobile") : list("data-boundaries");
+      return mobile("data-boundaries") ? list("data-boundaries-mobile") : list("data-boundaries");
+    };
+    var curves = function () {
+      var attr = mobile("data-curves") ? "data-curves-mobile" : "data-curves";
+      return track.hasAttribute(attr) ? JSON.parse(track.getAttribute(attr)) : null;
     };
     var scenes = stage.querySelectorAll("[data-scene]");
     var draws = Array.prototype.map.call(stage.querySelectorAll("canvas[data-sequence]"), sequence);
@@ -94,9 +116,16 @@
       var active = activeScene(p, boundaries());
       stage.style.setProperty("--progress", String(p));
       stage.setAttribute("data-active-scene", String(active));
+      var c = curves();
       for (var i = 0; i < scenes.length; i++) {
         scenes[i].classList.toggle("is-active", i === active);
         scenes[i].setAttribute("aria-hidden", i === active ? "false" : "true");
+        if (c && c[i]) {
+          var o = curveAt(c[i], p);
+          scenes[i].style.transition = "none";
+          scenes[i].style.opacity = String(o);
+          scenes[i].style.visibility = o > 0.01 ? "visible" : "hidden";
+        }
       }
       draws.forEach(function (draw) { draw(p); });
     }
@@ -109,7 +138,7 @@
   function init() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-pinned]"), pinned);
   }
-  window.CloneKit = { init: init, activeScene: activeScene };
+  window.CloneKit = { init: init, activeScene: activeScene, curveAt: curveAt };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

@@ -19,6 +19,8 @@ Next.js:
 
 Plain HTML: `data-pinned`, `data-stage`, `data-scene` (see `docs/clone-kit.md`).
 
+If the brief prints **opacity curves** for a viewport, the source crossfades with scroll there: pass them as `curves`/`curvesByMedia` and set each scene's opacity from `opacity(i)` (plain HTML: `data-curves`, `data-curves-mobile`).
+
 ## Recorded canvas animations
 
 If the brief says "Canvas animation recorded as N frames", use `ImageSequence` (or `canvas[data-sequence]`) with the desktop and mobile sequence paths and the brief's frame size. Do not try to reverse-engineer the original WebGL or frame-packing code.

@@ -39,9 +39,12 @@ export function mergeIssues(issues: Issue[]): Issue[] {
     const fresh = i.where.filter((w) => !seen.where.includes(w));
     seen.where = [...seen.where, ...fresh].slice(0, 8);
     seen.count += fresh.length ? i.count : 0;
-    if (RANK[i.severity] < RANK[seen.severity]) {
+    const worse = RANK[i.severity] < RANK[seen.severity];
+    const bigger = RANK[i.severity] === RANK[seen.severity] && (i.magnitude ?? 0) > (seen.magnitude ?? 0);
+    if (worse || bigger) {
       seen.severity = i.severity;
       seen.title = i.title;
+      seen.magnitude = i.magnitude;
     }
   }
   return sortIssues([...by.values()]);

@@ -1,5 +1,6 @@
 // Search-engine basics: titles, descriptions, headings, indexing, sharing tags.
 
+import { arialWidth, SERP } from "../text-width.ts";
 import { issue, type Issue, type PageFacts, type SiteFacts } from "../types.ts";
 
 export function seoChecks(f: PageFacts): Issue[] {
@@ -11,20 +12,30 @@ export function seoChecks(f: PageFacts): Issue[] {
     out.push(issue({ id: "seo/title-missing", category: "SEO", severity: "high", fixWhere: "rebuild",
       title: "Page has no <title>", detail: "The title is the headline in search results and browser tabs.",
       fix: "Write a unique title of 30-60 characters naming the page topic and the business." }, [page]));
-  } else if (m.title.length < 15 || m.title.length > 60) {
-    out.push(issue({ id: "seo/title-length", category: "SEO", severity: "low", fixWhere: "rebuild",
-      title: `Title is ${m.title.length} characters`, detail: "Search engines truncate titles over about 60 characters; very short titles waste the slot.",
-      fix: "Aim for 30-60 characters." }, [`${page}: "${m.title}"`]));
+  } else {
+    const px = arialWidth(m.title, SERP.title.fontPx);
+    if (m.title.length < 15 || px > SERP.title.maxPx) {
+      out.push(issue({ id: "seo/title-length", category: "SEO", severity: "low", fixWhere: "rebuild",
+        title: m.title.length < 15 ? `Title is only ${m.title.length} characters` : `Title is about ${px}px wide and may be cut off`,
+        detail: `Google truncates titles by pixel width, roughly ${SERP.title.maxPx}px (about 55-60 characters); very short titles waste the slot.`,
+        fix: "Put the important words first and keep the title under about 600px (usually 50-60 characters)." }, [`${page}: "${m.title}"`]));
+    }
   }
 
   if (!m.description.trim()) {
     out.push(issue({ id: "seo/description-missing", category: "SEO", severity: "medium", fixWhere: "rebuild",
       title: "No meta description", detail: "Without one, search engines pick arbitrary page text for the result snippet.",
       fix: "Add a 70-160 character description of the page." }, [page]));
-  } else if (m.description.length < 50 || m.description.length > 160) {
-    out.push(issue({ id: "seo/description-length", category: "SEO", severity: "low", fixWhere: "rebuild",
-      title: `Meta description is ${m.description.length} characters`, detail: "Descriptions over about 160 characters are cut off; very short ones undersell the page.",
-      fix: "Aim for 70-160 characters." }, [page]));
+  } else {
+    const px = arialWidth(m.description, SERP.description.fontPx);
+    if (m.description.length < 50 || px > SERP.description.desktopPx) {
+      const cut = cutAt(m.description, SERP.description.desktopPx);
+      out.push(issue({ id: "seo/description-length", category: "SEO", severity: "low", fixWhere: "rebuild",
+        title: m.description.length < 50 ? `Meta description is only ${m.description.length} characters` : `Meta description is about ${px}px wide and will likely be cut off`,
+        detail: `Google sets no length limit but cuts the snippet to fit the screen: roughly ${SERP.description.desktopPx}px on desktop (about 150-160 characters) and ${SERP.description.mobilePx}px on mobile (about 120). Very short descriptions undersell the page.`,
+        fix: "Keep the key message and call to action in the first ~120 characters; end before about 920px." },
+      [m.description.length < 50 ? page : `${page}: desktop shows "${cut}..."`]));
+    }
   }
 
   const h1s = f.headings.filter((h) => h.level === 1);
@@ -109,6 +120,17 @@ export function siteSeoChecks(s: SiteFacts): Issue[] {
     out.push(issue({ id: "seo/duplicate-descriptions", category: "SEO", severity: "low", fixWhere: "rebuild",
       title: "Several pages share the same meta description", detail: "Duplicate snippets make results look interchangeable.",
       fix: "Write a description per page." }, dd));
+  }
+  return out;
+}
+
+/** The part of `text` that fits in `maxPx` at the description size, cut at a word boundary. */
+export function cutAt(text: string, maxPx: number): string {
+  let out = "";
+  for (const word of text.split(" ")) {
+    const next = out ? `${out} ${word}` : word;
+    if (arialWidth(next, SERP.description.fontPx) > maxPx) break;
+    out = next;
   }
   return out;
 }

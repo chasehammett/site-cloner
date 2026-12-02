@@ -12,6 +12,7 @@ Rebuilds websites the user owns, or has permission to copy, as clean static code
 | `npm run plan -- <site> [--page p] [--target html]` | Per-section work orders |
 | `npm run compare -- <site> [--page p \| --all] [--section sNN]` | Score the rebuild; exit 0 only on PASS |
 | `npm run seo-files -- <site> --origin https://...` | robots.txt and sitemap.xml |
+| `npm run mirror -- <url> [--crawl]` / `npm run mirror-serve -- <site> --fill` | Working offline copy on :4100 |
 | `npm run dev` / `npm run dev:html` | Next.js / plain-HTML dev server on :3000 |
 | `npm run build && npm run preview` | Static export served on :4000 |
 | `npm run export:html` | Plain-HTML deliverable in `dist/html/` |
@@ -26,6 +27,7 @@ Next.js 16 App Router with static export, React 19, TypeScript strict, Tailwind 
 
 - Use the captured assets and fonts. Never hotlink the source or substitute "similar" fonts or icons.
 - Use the copy in `content.md` verbatim. Never invent copy, prices or facts.
+- Never paste the source's scripts into the rebuild; `scripts.md` says what to rebuild, re-embed or drop. Never copy API keys or account IDs from them.
 - Root element of every rebuilt section: `data-clone-section="sNN"`.
 - Fix the source's "Fix in the rebuild" audit issues instead of copying them.
 - One owner per file when building in parallel (see `docs/parallel-builds.md`).

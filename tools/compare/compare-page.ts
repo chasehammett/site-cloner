@@ -46,7 +46,7 @@ async function snapshot(browser: Browser, vp: Viewport, url: string, sourceHost:
     });
     page.on("response", (r) => { if (r.status() >= 400) failedRequests.push(`${r.url()} (HTTP ${r.status()})`); });
     page.on("request", (r) => {
-      const host = new URL(r.url()).hostname.replace(/^www\./, "");
+      const host = new URL(r.url()).host.replace(/^www\./, "");
       if (host === sourceHost) hotlinked.add(r.url());
     });
   }
@@ -117,7 +117,7 @@ export async function comparePage(browser: Browser, o: CompareOptions): Promise<
   const dir = o.section ? join(paths.dir, "compare", `section-${o.section}`) : paths.compareLatest;
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
-  const sourceHost = new URL(o.source).hostname.replace(/^www\./, "");
+  const sourceHost = new URL(o.source).host.replace(/^www\./, ""); // host includes the port
 
   const results: ViewportResult[] = [];
   const diffContext = await browser.newContext();

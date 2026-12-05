@@ -1,20 +1,43 @@
 # site-rebuilder
 
-Rebuild a website you own, or have permission to copy, as clean static code, fix what was wrong with it, and prove both with numbers.
+Rebuild a website you own, or have permission to copy, as clean static code. It fixes what was wrong with the original and proves both the match and the fixes with numbers.
+
+![Compare report on the included demo: live site, first-pass rebuild, and the differences in red](docs/images/compare-diff.png)
+
+*Compare output on the included demo site. The first-pass rebuild got the services section's spacing wrong; compare measured the section 19% too tall and drew the differences in red.*
+
+## Results on the demo
+
+The repo includes a small fictional business page with real-world problems planted in it, and a rebuild of it ([examples/harbor-hardware](examples/harbor-hardware)). These numbers are from running the tools on that pair:
+
+| | Desktop match | Mobile match | Notes |
+|---|---|---|---|
+| First pass | 93.9% | 93.4% | Compare ranked the services section first to fix: 19.1% too tall on desktop |
+| After fixing that section | **99.9%** | **99.8%** | Passes the stricter 95% bar |
+
+| Rebuild audit | Count |
+|---|---|
+| Source issues fixed by the rebuild | 9 (low contrast, missing alt text, unlabeled icon link, small tap target, missing h1, meta description, canonical, favicon, social tags) |
+| Still present | 3 (thin content for the owner; robots.txt and sitemap, which `npm run seo-files` writes in a real project) |
+| New issues introduced by the rebuild | 0 |
+
+On a real production site with a scroll-driven canvas animation, the offline mirror scored 100% against the live site on mobile, tablet and desktop.
+
+## What it does
 
 ```
 capture ──► audit ──► plan ──► build ──► compare ──► audit --rebuild ──► deliver
 ```
 
 - **Capture** measures the live site at four screen sizes: scroll frames, every asset (checked by its bytes), fonts, type and color tokens, per-element specs, hover states, exact copy, every script with what to do about it, and pinned scroll scenes (timelines, crossfade curves, recordings of canvas animations).
-- **Audit** finds SEO, accessibility, performance, reliability, security and content problems, and says whether each one belongs to the rebuild, the hosting or the owner.
+- **Audit** runs 53 checks across SEO, accessibility, performance, reliability, security and content, and says whether each fix belongs to the rebuild, the hosting or the owner.
 - **Plan** splits each page into per-section work orders that several builders can work on in parallel.
 - **Compare** scores the rebuild against the source, section by section and screen by screen, and points at the worst differences with diff images.
 - **Audit the rebuild** lists which source issues were fixed, which remain, and anything new.
 - **Deliver** as a Next.js static export or plain HTML files.
 - **Mirror** (optional) makes a working offline copy where the site's own scripts run unchanged.
 
-Rewritten from [ai-website-rebuilder-template](https://github.com/JCodesMore/ai-website-rebuilder-template), which is a prompt and an empty starter.
+Started from [ai-website-cloner-template](https://github.com/JCodesMore/ai-website-cloner-template), which is a prompt and an empty starter; everything that measures, scores and audits was built here.
 
 ## Setup
 
@@ -36,25 +59,42 @@ npm run build && npm run preview
 npm run audit -- --rebuild your-site-com              # prove the issues are fixed
 ```
 
+Try it on the demo first: [examples/harbor-hardware/README.md](examples/harbor-hardware/README.md).
+
 Working offline copy instead of a rebuild: `npm run mirror -- https://your-site.com` then `npm run mirror-serve -- your-site-com --fill`.
 
 Audit any site without rebuilding it: `npm run audit -- https://any-site.com --crawl`. In Claude Code: `/audit-site https://any-site.com`.
 
 All commands: `npm run help`.
 
+## How it is built
+
+- **TypeScript on Node with Playwright**, run directly with Node's type stripping (no build step for the tools).
+- **Measured, not eyeballed.** Pixel diffs run inside the browser on canvases, so no image library is needed. Scores combine pixel drift with height errors, because a wrong height shifts everything below it.
+- **Pure logic is kept separate from browser code.** Checks, scoring, URL rules and curve math are plain functions with unit tests: 245 tests, a 95% coverage gate (currently 99% of lines), plus a test that keeps the audit docs in sync with the code.
+- **No third-party services.** The static server, image diffing, font-width math and robots/sitemap generation are all in the repo.
+- **CI** on GitHub Actions and GitLab: lint, typecheck, tests, build, then compare and audit every committed rebuild.
+
+## How this was built
+
+I built this with AI coding agents (Claude). I set the scope, the quality bar and the constraints: measured scores instead of visual judgement, a 95% test-coverage gate, no third-party services, and fixing the source's problems rather than copying them. I directed the work feature by feature, and I verified each feature against a real production site or the included demo before it was committed. Each commit message ends with an `Agent:` line describing what the agent did.
+
+The repo is also built to be used by agents: `AGENTS.md` and the `/rebuild` skill turn the workflow into a scored loop an agent can run on its own, including parallel section builds.
+
 ## Where things are
 
 | Folder | What it holds |
 |---|---|
-| `tools/` | The measuring code: capture, audit, compare, plan, export. Map in [tools/README.md](tools/README.md). |
+| `tools/` | The measuring code: capture, audit, compare, plan, mirror, export. Map in [tools/README.md](tools/README.md). |
 | `src/` | **Next.js target.** `app/` routes, `components/sections/` rebuilt sections, `components/clone-kit/` scroll behaviour. |
 | `html/` | **Plain-HTML target.** Pages, `css/site.css`, `js/clone-kit.js`. See [html/README.md](html/README.md). |
+| `examples/` | The demo site and its rebuild. |
 | `research/<site>/` | Capture output, audits and compare reports. Map in [docs/research-layout.md](docs/research-layout.md). |
 | `public/sites/<site>/` | Downloaded assets the rebuild serves. |
 | `mirror/<site>/` | Offline copies from `npm run mirror`. |
 | `docs/` | How everything works. |
 | `.agents/skills/rebuild-website/` | The agent workflow (`/rebuild` in Claude Code). |
-| `.github/`, `.gitlab-ci.yml` | CI: checks the tools, and compares and audits every committed rebuild. |
+| `.github/`, `.gitlab-ci.yml` | CI. |
 
 ## Docs
 
@@ -64,10 +104,6 @@ All commands: `npm run help`.
 - [Parallel builds](docs/parallel-builds.md): work orders and file ownership
 - [Research layout](docs/research-layout.md): every output file
 - [CI](docs/ci.md) and [Testing](docs/testing.md)
-
-## Checks
-
-`npm run check` runs lint, typecheck (app and tools), unit tests with a 95% coverage gate, and the static build.
 
 ## Limits
 

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harbor &amp; Pine Hardware | Harbor Point</title>
+  <meta name="description" content="Hardware, paint and garden supplies in Harbor Point. Same-day pickup, tool rentals, key cutting and friendly advice from a family-run store.">
+  <link rel="canonical" href="https://harborpine.example/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Harbor &amp; Pine Hardware">
+  <meta property="og:image" content="https://harborpine.example/hero.svg">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Georgia, "Times New Roman", serif; color: #23302b; background: #f4f1ec; }
+    a { color: inherit; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: 18px 6vw; background: #23302b; color: #f4f1ec; }
+    .logo { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; text-decoration: none; }
+    .top nav { display: flex; gap: 28px; align-items: center; font-family: Arial, sans-serif; font-size: 15px; }
+    .top nav a { text-decoration: none; }
+    .cart { display: inline-flex; width: 36px; height: 36px; border-radius: 50%; background: #c9772f; align-items: center; justify-content: center; }
+    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 72px 6vw; }
+    .hero h1 { font-size: 52px; line-height: 1.1; font-weight: 700; margin: 0 0 18px; }
+    .hero p { font-family: Arial, sans-serif; font-size: 18px; line-height: 1.6; margin: 0 0 28px; max-width: 520px; }
+    .btn { display: inline-block; padding: 14px 24px; background: #2f5d50; color: #fff; font-family: Arial, sans-serif; font-weight: 700; text-decoration: none; border-radius: 6px; }
+    .hero img { width: 100%; height: auto; border-radius: 10px; }
+    .services { padding: 64px 6vw; background: #fff; }
+    .services h2, .visit h2 { font-size: 34px; margin: 0 0 28px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .card { padding: 26px; border: 1px solid #e3ddd2; border-radius: 10px; font-family: Arial, sans-serif; }
+    .card h3 { font-family: Georgia, serif; font-size: 22px; margin: 0 0 10px; color: #2f5d50; }
+    .card p { margin: 0; line-height: 1.6; }
+    .visit { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding: 64px 6vw; }
+    .visit dl { font-family: Arial, sans-serif; display: grid; grid-template-columns: 120px 1fr; row-gap: 10px; margin: 0; }
+    .visit dt { font-weight: 700; }
+    .visit dd { margin: 0 0 0 40px; }
+    .map { min-height: 220px; border-radius: 10px; background: repeating-linear-gradient(45deg, #e9e2d6, #e9e2d6 12px, #e1d8c8 12px, #e1d8c8 24px); display: flex; align-items: center; justify-content: center; font-family: Arial, sans-serif; }
+    footer { padding: 28px 6vw; font-family: Arial, sans-serif; font-size: 14px; color: #5c6660; border-top: 1px solid #e3ddd2; }
+    @media (max-width: 760px) {
+      .hero, .visit { grid-template-columns: 1fr; padding: 44px 20px; }
+      .hero h1 { font-size: 36px; }
+      .cards { grid-template-columns: 1fr; }
+      .services { padding: 44px 20px; }
+      .top { padding: 14px 20px; }
+      .top nav { gap: 16px; }
+      .top nav a { min-height: 24px; display: inline-flex; align-items: center; }
+      .top nav .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top" data-clone-section="s01">
+    <a class="logo" href="/">Harbor &amp; Pine</a>
+    <nav aria-label="Main">
+      <a class="hide-sm" href="#services">Services</a>
+      <a href="#visit">Visit</a>
+      <a class="cart" href="#shop" aria-label="Shop online"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm10 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM5.2 4l.9 2H20l-3 7H8l-1 2h12v2H5l2-4L4 4H2V2h3z"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" data-clone-section="s02">
+      <div>
+        <h1>Everything for the job, since 1998.</h1>
+        <p>Hardware, paint and garden supplies in Harbor Point. Same-day pickup, tool rentals, key cutting and friendly advice from a family-run store.</p>
+        <a class="btn" href="#visit">Plan your visit</a>
+      </div>
+      <img src="hero.svg" width="640" height="420" alt="Store shelves stocked with tools, paint cans and garden supplies">
+    </section>
+    <section class="services" id="services" data-clone-section="s03">
+      <h2>What we do</h2>
+      <div class="cards">
+        <article class="card"><h3>Tool rental</h3><p>Pressure washers, tile saws and floor sanders by the day or the week.</p></article>
+        <article class="card"><h3>Paint matching</h3><p>Bring a chip or a photo. We match and mix while you shop.</p></article>
+        <article class="card"><h3>Key cutting</h3><p>House, padlock and most car keys cut in about five minutes.</p></article>
+      </div>
+    </section>
+    <section class="visit" id="visit" data-clone-section="s04">
+      <div>
+        <h2>Visit the store</h2>
+        <dl>
+          <dt>Address</dt><dd>14 Dockside Lane, Harbor Point</dd>
+          <dt>Weekdays</dt><dd>7am to 6pm</dd>
+          <dt>Weekends</dt><dd>8am to 4pm</dd>
+        </dl>
+      </div>
+      <div class="map">Map</div>
+    </section>
+  </main>
+  <footer data-clone-section="s05">Harbor &amp; Pine Hardware, a fictional store used to demonstrate site-rebuilder.</footer>
+</body>
+</html>

@@ -20,7 +20,7 @@ import { pagePaths, rel, ROOT, sitePaths } from "./shared/research-paths.ts";
 import { readSiteIndex } from "./shared/site-index.ts";
 
 const USAGE = `
-site-cloner commands (pass arguments after --, e.g. npm run capture -- https://site.com)
+site-rebuilder commands (pass arguments after --, e.g. npm run capture -- https://site.com)
 
   capture <url> [--crawl] [--max-pages 25] [--viewports mobile,desktop] [--no-audit]
           [--sequence-quality 0.75] [--retina]

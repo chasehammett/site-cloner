@@ -1,5 +1,5 @@
 ---
-name: clone-website
+name: rebuild-website
 description: Rebuild a website the user owns or has permission to copy as clean static code (Next.js or plain HTML), matching its content, layout and scroll behaviour, fixing the source's SEO, accessibility and performance issues, and proving both with scored comparisons. Use for website rebuilds, migrations off a site builder, and recreating pages as code.
 ---
 

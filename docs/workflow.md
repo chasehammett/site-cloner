@@ -1,6 +1,6 @@
 # Workflow
 
-How a site goes from "live somewhere" to "rebuilt, verified and better than the original". Every step is one npm script; the agent skill (`.agents/skills/clone-website/SKILL.md`) follows the same order.
+How a site goes from "live somewhere" to "rebuilt, verified and better than the original". Every step is one npm script; the agent skill (`.agents/skills/rebuild-website/SKILL.md`) follows the same order.
 
 ```
  capture ──► audit ──► plan ──► build ──► compare ──► audit --rebuild ──► deliver

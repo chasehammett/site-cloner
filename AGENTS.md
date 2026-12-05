@@ -1,6 +1,6 @@
-# site-cloner: agent guide
+# site-rebuilder: agent guide
 
-Rebuilds websites the user owns, or has permission to copy, as clean static code. Whenever asked to clone, copy, rebuild or migrate a site, follow `.agents/skills/clone-website/SKILL.md`. When asked to audit or review a site, run `npm run audit`.
+Rebuilds websites the user owns, or has permission to copy, as clean static code. Whenever asked to rebuild, copy, clone or migrate a site, follow `.agents/skills/rebuild-website/SKILL.md`. When asked to audit or review a site, run `npm run audit`.
 
 ## Commands
 

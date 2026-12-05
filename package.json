@@ -1,5 +1,5 @@
 {
-  "name": "site-cloner",
+  "name": "site-rebuilder",
   "version": "1.0.0",
   "private": true,
   "description": "Rebuild a website you own (or have permission to copy) as a clean static Next.js site, driven by measured capture and scored visual comparison.",

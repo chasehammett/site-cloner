@@ -1,4 +1,4 @@
-# site-cloner
+# site-rebuilder
 
 Rebuild a website you own, or have permission to copy, as clean static code, fix what was wrong with it, and prove both with numbers.
 
@@ -14,7 +14,7 @@ capture ──► audit ──► plan ──► build ──► compare ──�
 - **Deliver** as a Next.js static export or plain HTML files.
 - **Mirror** (optional) makes a working offline copy where the site's own scripts run unchanged.
 
-Rewritten from [ai-website-cloner-template](https://github.com/JCodesMore/ai-website-cloner-template), which is a prompt and an empty starter.
+Rewritten from [ai-website-rebuilder-template](https://github.com/JCodesMore/ai-website-rebuilder-template), which is a prompt and an empty starter.
 
 ## Setup
 
@@ -30,7 +30,7 @@ Needs Node 22.18 or newer.
 ```bash
 npm run capture -- https://your-site.com --crawl      # measure + audit
 npm run plan -- your-site-com                         # work orders per section
-npm run dev                                           # build the pages (or ask your agent: /clone https://your-site.com)
+npm run dev                                           # build the pages (or ask your agent: /rebuild https://your-site.com)
 npm run compare -- your-site-com --all                # score every page
 npm run build && npm run preview
 npm run audit -- --rebuild your-site-com              # prove the issues are fixed
@@ -53,7 +53,7 @@ All commands: `npm run help`.
 | `public/sites/<site>/` | Downloaded assets the rebuild serves. |
 | `mirror/<site>/` | Offline copies from `npm run mirror`. |
 | `docs/` | How everything works. |
-| `.agents/skills/clone-website/` | The agent workflow (`/clone` in Claude Code). |
+| `.agents/skills/rebuild-website/` | The agent workflow (`/rebuild` in Claude Code). |
 | `.github/`, `.gitlab-ci.yml` | CI: checks the tools, and compares and audits every committed rebuild. |
 
 ## Docs

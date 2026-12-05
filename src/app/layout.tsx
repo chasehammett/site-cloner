@@ -5,7 +5,7 @@ import "./globals.css";
 // ("Metadata"). Fonts come from research/<site>/fonts.css, not a font loader:
 // the rebuild must use the exact files the source serves.
 export const metadata: Metadata = {
-  title: "Site cloner",
+  title: "Site rebuilder",
   description: "Rebuild target not captured yet.",
 };
 

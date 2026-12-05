@@ -25,11 +25,11 @@ describe("seoChecks", () => {
   it("flags missing, short and too-wide descriptions", () => {
     expect(ids(seoChecks(withMeta({ description: "" })))).toEqual(["seo/description-missing"]);
     expect(seoChecks(withMeta({ description: "Too short." }))[0]).toMatchObject({ title: "Meta description is only 10 characters", where: ["/about/"] });
-    const long = "SEO, generative engine optimization (GEO), and digital marketing from Kīhei Tech Co. Start with a $100 search and conversion audit or a scoped search improvement.";
+    const long = "Hardware, paint, garden supplies and key cutting from Harbor & Pine in Harbor Point. Order online for same-day pickup, or ask our staff about rentals and repairs.";
     const [i] = seoChecks(withMeta({ description: long }));
-    expect(i.title).toBe("Meta description is about 962px wide and will likely be cut off");
-    expect(i.where[0]).toBe('/about/: desktop shows "SEO, generative engine optimization (GEO), and digital marketing from Kīhei Tech Co. Start with a $100 search and conversion audit or a scoped search..."');
-    const fits = "Custom software solutions for business systems, web apps, websites, custom apps, and search. Based in Kīhei, serving Maui and remote clients nationwide.";
+    expect(i.title).toBe("Meta description is about 931px wide and will likely be cut off");
+    expect(i.where[0]).toBe('/about/: desktop shows "Hardware, paint, garden supplies and key cutting from Harbor & Pine in Harbor Point. Order online for same-day pickup, or ask our staff about rentals and..."');
+    const fits = "Hardware, paint and garden supplies in Harbor Point. Same-day pickup, tool rentals, key cutting and friendly advice from a family-run store since 1998.";
     expect(seoChecks(withMeta({ description: fits }))).toEqual([]);
   });
 

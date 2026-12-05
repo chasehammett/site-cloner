@@ -20,7 +20,7 @@ describe("findPlaceholders", () => {
   });
 
   it("finds nothing in real copy", () => {
-    expect(findPlaceholders("We fix cars in Kihei. Call 808-875-0400.")).toEqual([]);
+    expect(findPlaceholders("We fix cars on Maui. Call us for a quote today.")).toEqual([]);
   });
 });
 

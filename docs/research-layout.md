@@ -3,7 +3,7 @@
 All paths are decided in one file, `tools/shared/research-paths.ts`.
 
 ```
-research/<site>/                       one folder per source site, e.g. kiheitech-com
+research/<site>/                       one folder per source site, e.g. example-com
 ├── site.json                          captured pages: source URL, page slug, local route
 ├── audit.md / audit.json              site-wide audit: every issue across all pages
 ├── audit-rebuild.md                   rebuild vs source: fixed / still present / new

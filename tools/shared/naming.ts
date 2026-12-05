@@ -1,11 +1,11 @@
 // How sites, pages and downloaded files are named on disk.
 
-/** "Kīhei Café" -> "Kihei Cafe": strip accents so names stay ASCII without losing letters. */
+/** "Crème Brûlée Café" -> "Creme Brulee Cafe": strip accents so names stay ASCII without losing letters. */
 export function ascii(s: string): string {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-/** "https://www.Kiheitech.com/about" -> "kiheitech-com" */
+/** "https://www.Example.com/about" -> "example-com" */
 export function siteSlug(url: string): string {
   const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
   return host.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

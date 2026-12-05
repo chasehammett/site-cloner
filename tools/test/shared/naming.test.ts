@@ -4,7 +4,7 @@ import { localUrlFor } from "../../shared/local-url.ts";
 
 describe("siteSlug", () => {
   it("drops www and punctuation", () => {
-    expect(siteSlug("https://www.Kiheitech.com/about?x=1")).toBe("kiheitech-com");
+    expect(siteSlug("https://www.HarborPine.com/about?x=1")).toBe("harborpine-com");
     expect(siteSlug("http://localhost:3000/")).toBe("localhost");
   });
 });
@@ -45,7 +45,7 @@ describe("sectionComponentName", () => {
     expect(sectionComponentName("s02 Good ideas. Made real.")).toBe("S02GoodIdeasMade");
     expect(sectionComponentName("s01 header.theme-header")).toBe("S01HeaderThemeHeader");
     expect(sectionComponentName("!!!")).toBe("Section");
-    expect(sectionComponentName("s02 Kīhei design")).toBe("S02KiheiDesign");
+    expect(sectionComponentName("s02 Crème brûlée")).toBe("S02CremeBrulee");
   });
 });
 
@@ -54,7 +54,7 @@ describe("fileSafe", () => {
     expect(fileSafe("s03 What do you want?")).toBe("s03-what-do-you-want");
     expect(fileSafe("abc def ghi", 5)).toBe("abc-d");
     expect(fileSafe("abcd efgh", 5)).toBe("abcd");
-    expect(fileSafe("s02 Kīhei design")).toBe("s02-kihei-design");
+    expect(fileSafe("s02 Crème brûlée")).toBe("s02-creme-brulee");
   });
 });
 

@@ -4,8 +4,8 @@ import { cutAt } from "../../audit/checks/seo.ts";
 
 describe("arialWidth", () => {
   it("matches Arial metrics (checked against Liberation Sans with PIL)", () => {
-    const d = "SEO, generative engine optimization (GEO), and digital marketing from Kīhei Tech Co. Start with a $100 search and conversion audit or a scoped search improvement.";
-    expect(arialWidth(d, 13)).toBe(962);
+    const d = "Hardware, paint, garden supplies and key cutting from Harbor & Pine in Harbor Point. Order online for same-day pickup, or ask our staff about rentals and repairs.";
+    expect(arialWidth(d, 13)).toBe(931);
     expect(arialWidth("W", 1000)).toBe(944);
     expect(arialWidth("i", 1000)).toBe(222);
   });

@@ -18,7 +18,7 @@ export function goodPage(overrides: Partial<PageFacts> = {}): PageFacts {
     },
     meta: {
       title: "About us | Example Shop on Maui",
-      description: "Family-run hardware store in Kihei since 1998. Tools, garden supplies and friendly advice.",
+      description: "Family-run hardware store in Harbor Point since 1998. Tools, garden supplies and friendly advice.",
       canonical: "https://shop.example.org/about/",
       robots: "",
       lang: "en",

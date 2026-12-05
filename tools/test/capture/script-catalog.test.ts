@@ -19,7 +19,7 @@ describe("classifyScript", () => {
     ["https://www.shop.org/wp-includes/js/wp-embed.min.js", "framework-runtime"],
     ["https://code.jquery.com/jquery-3.6.0.min.js", "library"],
     ["https://www.shop.org/brand/app.js", "site-code"],
-    ["https://www.shop.org/brand/kihei-frame-player.mjs", "site-code"],
+    ["https://www.shop.org/brand/hero-frame-player.mjs", "site-code"],
     ["https://www.youtube.com/iframe_api", "embed"],
     ["https://www.shop.org/brand/analytics.js", "analytics"],
     ["inline:home-01", "site-code"],
